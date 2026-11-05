@@ -32,7 +32,7 @@ calibration:
   host: "0.0.0.0"
   port: 9101
   provider: yaml            # the real camera serves its measured calibration
-  yaml: "data:calibration/igris_c_eyes_stereo_unreal.yaml"   # vr-link-calibrate-cams ... --serve-as igris_c_eyes_stereo_unreal.yaml
+  yaml: "data:calibration/igris_c_eyes_stereo.yaml"   # written by vr-link-calibrate-cams (its default --serve-as)
 
 # Robot state matched to each frame by timestamp (igris_c_sdk binding required:
 # the host repository's wheel, e.g. igris_c_gmr `pixi run install-sdk`).

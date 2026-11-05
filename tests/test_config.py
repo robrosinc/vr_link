@@ -20,7 +20,7 @@ def test_packaged_defaults_load(kind):
         assert cfg.robot_state.dds_fields() == {"reference", "hand_command"} and cfg.needs_dds()
     else:
         assert cfg.calibration.provider == "yaml" and cfg.encoder.codec == "libx264"
-        assert cfg.calibration.yaml_path == config.data_path("calibration/igris_c_eyes_stereo_unreal.yaml")
+        assert cfg.calibration.yaml_path == config.data_path("calibration/igris_c_eyes_stereo.yaml")
         assert cfg.signals.source is SourceKind.ROBOT and cfg.needs_dds()
         assert cfg.tolerances.actual_ms == 5.0 and cfg.tolerances.reference_ms == 15.0
     # Every packaged config shows the inference node's final command as body_reference (2026-10-21).

@@ -18,7 +18,7 @@ def _local_data(name: str):
 
 
 def test_local_measured_calibration_loads():
-    cal = yaml_io.load_unreal_yaml(_local_data("igris_c_eyes_stereo_unreal.yaml"))
+    cal = yaml_io.load_unreal_yaml(_local_data("igris_c_eyes_stereo.yaml"))
     assert (cal["image_width"], cal["image_height"]) in ((640, 360), (640, 480))
     assert cal["camera_model"] == "fisheye"
     assert cal["left"]["r"][2] < 0 < cal["right"]["r"][2]  # toe-out signs

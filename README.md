@@ -299,9 +299,9 @@ Layout:
   machine-local data, never packaged: `captures/<yymmdd_HHMMSS>/` from
   `vr-link-capture-checkerboard`, `calibration/<capture>/` from
   `vr-link-calibrate-cams`, and the served measured calibration
-  `calibration/igris_c_eyes_stereo_unreal.yaml`
-  (`vr-link-calibrate-cams --serve-as igris_c_eyes_stereo_unreal.yaml` copies it
-  there). The root is `$VR_LINK_DATA_DIR`, else `<checkout>/data`, else
+  `calibration/igris_c_eyes_stereo.yaml`
+  (`vr-link-calibrate-cams` copies it there by default; `--serve-as NAME`
+  changes the name, `--serve-as ''` skips the copy). The root is `$VR_LINK_DATA_DIR`, else `<checkout>/data`, else
   `~/.vr_link` for a wheel install (`vr_link.pipeline.config.data_root`). The
   checkout is found by walking up to `pyproject.toml`, so inside a host
   repository the root is that repository's `thirdparty/vr_link/data/`. A
@@ -379,8 +379,8 @@ pixi run generate                   # regenerate the FlatBuffers bindings (pinne
 pixi run capture-checkerboard          # -> data/captures/<ts>/  (USB source; --source dds needs the SDK from a host env or IGRIS_C_SDK_ROOT)
 pixi run capture-checkerboard-headless # same output, no window: robot NUC over SSH (stop igris-c-camera.service first), then scp the folder
 pixi run focus-check                   # live per-eye sharpness (Laplacian variance) in the terminal: turn a lens ring until L and R agree
-pixi run calibrate-cams -- --serve-as igris_c_eyes_stereo_unreal.yaml   # newest capture -> data/calibration/<ts>/ + served file
-pixi run calibrate-cams -- --input-dir data/captures/<ts> --serve-as igris_c_eyes_stereo_unreal.yaml   # a folder copied from the NUC
+pixi run calibrate-cams                # newest capture -> data/calibration/<ts>/ + data/calibration/igris_c_eyes_stereo.yaml (served)
+pixi run calibrate-cams -- --input-dir data/captures/<ts>   # a folder copied from the NUC; --serve-as NAME renames the served copy, '' skips it
 pixi run make-mujoco-calibration       # -> data/calibration/mujoco_stereo_calibration.yaml (reference only; the shm stream computes its own)
 ```
 

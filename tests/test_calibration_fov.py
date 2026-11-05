@@ -21,7 +21,7 @@ def test_ideal_pinhole_model_recovers_its_own_fovy():
 
 
 def test_local_measured_calibration_is_a_93_to_95_degree_fisheye():
-    path = data_path("calibration/igris_c_eyes_stereo_unreal.yaml")
+    path = data_path("calibration/igris_c_eyes_stereo.yaml")
     if not path.is_file():
         pytest.skip("local measured calibration not present in this checkout")
     cal = load_unreal_yaml(path)

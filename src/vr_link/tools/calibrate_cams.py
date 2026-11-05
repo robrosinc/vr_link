@@ -5,7 +5,9 @@ Input: a capture folder of ``*_sbs.png`` written by ``vr-link-capture-checkerboa
 Output (``--output-dir``): the full OpenCV result (``stereo_calibration.yaml``,
 FileStorage), the flat Unreal YAML served on port 9101
 (``stereo_calibration_unreal.yaml``), the rectification maps
-(``calibration_maps.npz``) and debug images.
+(``calibration_maps.npz``) and debug images. The Unreal YAML is also copied to
+``data:calibration/<--serve-as>`` (default ``igris_c_eyes_stereo.yaml``,
+the file the stream configs serve; ``--serve-as ''`` skips the copy).
 
 The fisheye path keeps only the rectifying rotations from
 ``cv2.fisheye.stereoRectify`` (its projection matrices collapse for large
@@ -27,6 +29,9 @@ import numpy as np
 
 from vr_link.calibration.fov import format_fov_summary
 from vr_link.calibration.yaml_io import MEASURED_YAML_COMMENT, dump_unreal_yaml
+
+# data:calibration/<name> that the packaged stream_*.yaml configs serve on port 9101.
+DEFAULT_SERVED_NAME = "igris_c_eyes_stereo.yaml"
 
 from ._common import default_calibration_root, default_captures_root, detect_checkerboard, find_latest_capture_dir, load_tools_config, split_sbs
 
@@ -470,7 +475,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     group.add_argument("--input-dir", type=Path, help="capture folder with *_sbs.png")
     group.add_argument("--captures-root", type=Path, help="use the newest yymmdd_HHMMSS folder under this root (default data:captures)")
     p.add_argument("--output-dir", type=Path, default=None, help="where the YAML/npz/debug outputs go (default data:calibration/<capture folder name>)")
-    p.add_argument("--serve-as", default=None, metavar="NAME", help="also copy the Unreal YAML to data:calibration/NAME, the file the stream configs serve (e.g. igris_c_eyes_stereo_unreal.yaml)")
+    p.add_argument("--serve-as", default=DEFAULT_SERVED_NAME, metavar="NAME", help=f"also copy the Unreal YAML to data:calibration/NAME, the file the stream configs serve (default: {DEFAULT_SERVED_NAME}; '' to skip)")
     p.add_argument("--camera-model", choices=("fisheye", "pinhole"), default=None, help="override calibration.camera_model")
     p.add_argument("--no-debug-images", action="store_true", help="skip the corner/rectified debug images")
     return p.parse_args(argv)
