@@ -323,3 +323,15 @@ def test_teleop_state_round_trips_and_defaults_to_unknown():
         tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1)
     assert types.TeleopState.from_wire(99) is types.TeleopState.UNKNOWN
     assert [s.value for s in types.TeleopState] == [0, 1, 2, 3, 4, 5]
+
+
+def test_resume_count_round_trips_and_defaults_to_none():
+    assert tcp.decode_vr_state_payload(_vrs1_record()[8:], timestamp=0.0).resume_count == 0
+    record = tcp.build_vr_state_record(
+        _joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1, teleop_state=types.TeleopState.RESUMING, resume_count=2**31 - 1
+    )
+    decoded = tcp.decode_vr_state_payload(record[8:], timestamp=0.0)
+    assert decoded.resume_count == 2**31 - 1 and decoded.teleop_state is types.TeleopState.RESUMING
+    # 0 leaves the field at its default: byte-identical to a record from a sender without it.
+    assert tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1, resume_count=0) == \
+        tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1)

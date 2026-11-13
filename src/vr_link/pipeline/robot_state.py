@@ -226,6 +226,7 @@ class SignalsProvider:
     fills ``converging``/``arm_hold_*`` from the newest ``teleop/motion_feedback``
     sample the same way (stale reads as idle). The producer's ``converge_progress``
     is deprecated and not forwarded (``Signals.converge_progress`` is always 0).
+    ``converged_resume_count`` is forwarded unchanged and reads 0 when stale.
     """
 
     def __init__(
@@ -254,16 +255,20 @@ class SignalsProvider:
         elif self.spec.recording == "dds":
             recording = bool(self.recording_state.recording(self.max_age_s))
         converging, hold_left, hold_right = False, False, False
+        converged_resume_count = 0
         if self.spec.motion_feedback == "dds":
             feedback = self.motion_feedback.state(self.motion_feedback_max_age_s)
             converging = bool(feedback.converging)
             hold_left, hold_right = bool(feedback.arm_hold_left), bool(feedback.arm_hold_right)
+            # Stale feedback is the idle sample, so the echo drops to 0 (none) with it.
+            converged_resume_count = int(feedback.converged_resume_count)
         return SignalsSample(
             recording=recording,
             source=self.spec.source,
             converging=converging,
             arm_hold_left=hold_left,
             arm_hold_right=hold_right,
+            converged_resume_count=converged_resume_count,
         )
 
 

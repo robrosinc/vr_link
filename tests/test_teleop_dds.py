@@ -106,7 +106,7 @@ def test_motion_feedback_round_trip_and_idle_default():
     sample = td.MotionFeedbackSample(converging=True, converge_progress=0.42, arm_hold_left=False, arm_hold_right=True, stamp_ns=7)
     frame_id, axes, buttons = td.encode_motion_feedback(sample)
     assert frame_id == td.MOTION_FEEDBACK_FRAME_ID and td.MOTION_FEEDBACK_TOPIC == "teleop/motion_feedback"
-    assert axes == [pytest.approx(0.42)] and buttons == [1, 0, 1]
+    assert axes == [pytest.approx(0.42)] and buttons == [1, 0, 1, 0]
     decoded = td.decode_motion_feedback(frame_id, axes, buttons, stamp_ns=7)
     assert decoded == replace(sample, converge_progress=pytest.approx(0.42))
     assert td.decode_motion_feedback("gamepad", axes, buttons) is None
@@ -118,3 +118,25 @@ def test_motion_feedback_round_trip_and_idle_default():
     assert td.encode_motion_feedback(replace(sample, converge_progress=3.0))[1] == [1.0]
     with pytest.raises(ValueError):
         td.encode_motion_feedback(replace(sample, converge_progress=float("nan")))
+
+
+def test_motion_feedback_echoes_the_resume_count_and_reads_v1_as_none():
+    sample = td.MotionFeedbackSample(converging=False, converged_resume_count=123456789)
+    frame_id, axes, buttons = td.encode_motion_feedback(sample)
+    assert frame_id == "vr_link.motion_feedback.v2"
+    assert buttons[td.MOTION_FEEDBACK_BUTTON_CONVERGED_RESUME_COUNT] == 123456789 and len(buttons) == td.MOTION_FEEDBACK_BUTTON_COUNT
+    assert td.decode_motion_feedback(frame_id, axes, buttons).converged_resume_count == 123456789
+    assert td.MotionFeedbackSample().converged_resume_count == 0
+    # The echo travels as an int32 button: the headset keeps its id within 1..2^31-1.
+    assert td.encode_motion_feedback(replace(sample, converged_resume_count=td.INT32_MAX))[2][3] == td.INT32_MAX
+    with pytest.raises(ValueError):
+        td.encode_motion_feedback(replace(sample, converged_resume_count=td.INT32_MAX + 1))
+    with pytest.raises(ValueError):
+        td.encode_motion_feedback(replace(sample, converged_resume_count=-1))
+    # A v1 producer (three buttons, old tag) is still decoded; it acknowledges nothing.
+    legacy = td.decode_motion_feedback(td.MOTION_FEEDBACK_FRAME_ID_V1, [0.5], [1, 1, 0])
+    assert legacy.converging and legacy.arm_hold_left and legacy.converged_resume_count == 0
+    # A v2 message must carry the fourth button; a negative value reads as none.
+    with pytest.raises(ValueError):
+        td.decode_motion_feedback(td.MOTION_FEEDBACK_FRAME_ID, [0.5], [1, 1, 0])
+    assert td.decode_motion_feedback(td.MOTION_FEEDBACK_FRAME_ID, [0.5], [0, 0, 0, -4]).converged_resume_count == 0

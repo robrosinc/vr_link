@@ -57,7 +57,7 @@ headset without video (NO CAMERA mode) still gets the recording / convergence
 | `Calibration` | per-eye `image_width`/`image_height` and `left`/`right` `CameraModel {fx fy cx cy k1 k2 k3 k4 r[9]}` (see "Calibration contract"). Sent once per 9100 connection (newest wins on the headset) and as the 9101 reply. |
 | `CalibrationRequest` | empty; the 9101 request body. |
 | `RobotState` | frame-matched joint state, four groups each with `*_valid` and `*_stamp_ns`: `body_actual[31]` (LowState), `body_reference[31]` (the inference node's final `LowCmd` command with `robot_state.reference_topic: lowcmd`, the default of every packaged config since 2026-10-21, or the producer's retargeted `gmr/refstate` with `reference_topic: refstate`), `hand_actual[12]` (HandState), `hand_command[12]` (`handcmd`), plus `base_pose: Pose` (valid only from simulators). An invalid group is an empty vector and must be ignored; a group the sender could not match within tolerance is invalid, never stale. |
-| `Signals` | `recording` (episode recording active on the PC side) and `source: SourceKind {Unknown, Robot, MuJoCo, Isaac}` for the HUD label. Replaces 1.x `SimStatus`. Since 2.1 also the producer's motion feedback: `converging` (the robot reference is still ramping from the robot's measured pose to the operator after Start / Resume / low-level entry; the HUD shows an indicator while true and removes it, returning to the normal teleop-state display, when it drops to false), `arm_hold_left` / `arm_hold_right` (that arm is frozen because its bare hand is untracked). `converge_progress` is deprecated since 2026-10-21 (the ramp has no fixed duration, so a time-based percentage means nothing): senders write 0 and receivers ignore it; the field stays for wire compatibility. All default false / 0 from senders without the fields. |
+| `Signals` | `recording` (episode recording active on the PC side) and `source: SourceKind {Unknown, Robot, MuJoCo, Isaac}` for the HUD label. Replaces 1.x `SimStatus`. Since 2.1 also the producer's motion feedback: `converging` (the robot reference is still ramping from the robot's measured pose to the operator after Start / Resume / low-level entry; the HUD shows an indicator while true and removes it, returning to the normal teleop-state display, when it drops to false), `arm_hold_left` / `arm_hold_right` (that arm is frozen because its bare hand is untracked). `converge_progress` is deprecated since 2026-10-21 (the ramp has no fixed duration, so a time-based percentage means nothing): senders write 0 and receivers ignore it; the field stays for wire compatibility. `converged_resume_count` echoes the headset's `VRState.resume_count` once the producer finished the convergence of that Start / Resume (see "Resume acknowledgement"). All default false / 0 from senders without the fields. |
 
 ### Joint orders
 
@@ -102,6 +102,33 @@ field for `Unknown` so legacy records stay byte-identical;
 `decode_vr_state_payload` exposes it as `VRInputState.teleop_state`
 (`vr_link.types.TeleopState`).
 
+### Resume acknowledgement (`VRState.resume_count` / `Signals.converged_resume_count`)
+
+The headset stays in `Resuming` (streaming the live pose) until the producer
+reports that the convergence of this Start / Resume has finished, and only
+then switches to `Active`. `Signals.converging` alone cannot gate that switch:
+`false` also means "the producer has not seen the request yet", "the feedback
+is stale" and "the ramp ended at once". The request is therefore identified:
+
+- `VRState.resume_count` is the id of the headset's current request. The
+  headset changes it each time it enters `Resuming` and stamps it on every
+  record (a level, like `record_toggle_count`). It starts from a non-zero
+  value that differs per app run and stays within `1..2^31-1`; `0` means "no
+  id" (senders without the field).
+- The producer does not count. When the convergence it ran for a `Resuming`
+  with id `N` ends while the headset is still `Resuming` with `N`, it reports
+  `N` on `teleop/motion_feedback` and `vr-link-stream` forwards it as
+  `Signals.converged_resume_count`. It reports `0` again when the skeleton is
+  lost; stale feedback also reads `0`.
+- The headset switches `Resuming -> Active` when the echo equals its own id.
+  Any other value keeps it in `Resuming`, so a restart of either side cannot
+  leave the two out of step: the next request carries a new id and the
+  producer echoes whatever id it converged for.
+
+A headset without the field sends `0`, is never acknowledged and keeps its own
+`Resuming -> Active` rule; a producer or sender without the field echoes `0`,
+so a headset that waits for the echo never reaches `Active` against it.
+
 ### DDS teleop signal topics (`vr_link.messages.teleop_dds`)
 
 Three bare igris_c_sdk topics (the `ChannelFactory` prefixes the namespace)
@@ -114,7 +141,7 @@ ignore any other tag.
 |---|---|---|---|---|
 | `vr/controller` | VRS1 receiver (`igris_c_teleop` producer) -> recorder, every producer tick while the skeleton is connected | `vr_link.controller.v1` | `[record_toggle_count, session_id, connected]` | left then right `ControllerInput`: `trigger, grip, button_first, button_second, button_thumbstick, thumbstick_x, thumbstick_y` (14) |
 | `recording/state` | recorder (hit-tasks Isaac bridge, a robot-side recorder) -> `vr-link-stream`, ~10 Hz and on change | `vr_link.recording.v1` | `[recording, demo_index]` (`-1` = no demo open) | none |
-| `teleop/motion_feedback` | VRS1 receiver (`igris_c_teleop` producer) -> `vr-link-stream`, every producer tick while the skeleton is connected | `vr_link.motion_feedback.v1` | `[converging, arm_hold_left, arm_hold_right]` | `[converge_progress]` (deprecated since 2026-10-21; kept in the layout, not forwarded to the headset) |
+| `teleop/motion_feedback` | VRS1 receiver (`igris_c_teleop` producer) -> `vr-link-stream`, every producer tick while the skeleton is connected | `vr_link.motion_feedback.v2` (`.v1`, without the last button, is still decoded) | `[converging, arm_hold_left, arm_hold_right, converged_resume_count]` | `[converge_progress]` (deprecated since 2026-10-21; kept in the layout, not forwarded to the headset) |
 
 `session_id` is the relay's counter of headset (re)connections: DDS hides the
 TCP connection boundary, so the consumer re-seeds the parity rule when it

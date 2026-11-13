@@ -17,6 +17,9 @@ Three bare topics (the SDK ``ChannelFactory`` prefixes the namespace):
   tick while the skeleton is connected; the HUD reads a stale sample as idle.
   The ``converge_progress`` axis is deprecated (2026-10-21): the layout keeps
   it so the tag does not change, but ``vr-link-stream`` no longer forwards it.
+  Layout v2 appends ``converged_resume_count``, the producer's echo of the
+  headset's ``VRState.resume_count`` (``Signals.converged_resume_count``); the
+  decoder still accepts v1 messages and reads the echo as 0 (none).
 
 ``Joy_`` (vendored ``sensor_msgs/Joy``: ``header``, ``axes[]`` float32,
 ``buttons[]`` int32) is reused so no SDK/IDL change is needed; the index layout
@@ -63,11 +66,14 @@ RECORDING_BUTTON_COUNT = 2
 
 # teleop/motion_feedback buttons (int32) and axes (float32).
 MOTION_FEEDBACK_TOPIC = "teleop/motion_feedback"
-MOTION_FEEDBACK_FRAME_ID = "vr_link.motion_feedback.v1"
+MOTION_FEEDBACK_FRAME_ID = "vr_link.motion_feedback.v2"
+MOTION_FEEDBACK_FRAME_ID_V1 = "vr_link.motion_feedback.v1"  # still decoded: no converged_resume_count (reads 0)
 MOTION_FEEDBACK_BUTTON_CONVERGING = 0  # 1 while the convergence ramp shapes the reference
 MOTION_FEEDBACK_BUTTON_ARM_HOLD_LEFT = 1  # 1 while the left arm reference is held (hand untracked)
 MOTION_FEEDBACK_BUTTON_ARM_HOLD_RIGHT = 2
-MOTION_FEEDBACK_BUTTON_COUNT = 3
+MOTION_FEEDBACK_BUTTON_CONVERGED_RESUME_COUNT = 3  # v2: echo of VRState.resume_count, 0 = none
+MOTION_FEEDBACK_BUTTON_COUNT = 4
+MOTION_FEEDBACK_V1_BUTTON_COUNT = 3
 MOTION_FEEDBACK_AXIS_CONVERGE_PROGRESS = 0  # 0..1; 1 when idle
 MOTION_FEEDBACK_AXIS_COUNT = 1
 
@@ -107,6 +113,8 @@ class MotionFeedbackSample:
     arm_hold_left: bool = False
     arm_hold_right: bool = False
     stamp_ns: int = 0
+    # Echo of VRState.resume_count: id of the Resuming whose convergence finished; 0 = none.
+    converged_resume_count: int = 0
 
 
 def controller_axes(controller_input) -> Tuple[float, ...]:
@@ -219,10 +227,13 @@ def encode_motion_feedback(sample: MotionFeedbackSample) -> Tuple[str, List[floa
     progress = float(sample.converge_progress)
     if not progress == progress:
         raise ValueError("converge_progress must not be NaN")
+    if sample.converged_resume_count < 0:
+        raise ValueError(f"converged_resume_count must be non-negative, got {sample.converged_resume_count}")
     buttons = [
         1 if sample.converging else 0,
         1 if sample.arm_hold_left else 0,
         1 if sample.arm_hold_right else 0,
+        _int32("converged_resume_count", sample.converged_resume_count),
     ]
     return MOTION_FEEDBACK_FRAME_ID, [min(1.0, max(0.0, progress))], buttons
 
@@ -230,13 +241,16 @@ def encode_motion_feedback(sample: MotionFeedbackSample) -> Tuple[str, List[floa
 def decode_motion_feedback(frame_id: str, axes: Sequence[float], buttons: Sequence[int], *, stamp_ns: int = 0) -> Optional[MotionFeedbackSample]:
     """``(frame_id, axes, buttons)`` -> ``MotionFeedbackSample``; ``None`` when the tag is not ours."""
 
-    if str(frame_id) != MOTION_FEEDBACK_FRAME_ID:
+    tag = str(frame_id)
+    if tag not in (MOTION_FEEDBACK_FRAME_ID, MOTION_FEEDBACK_FRAME_ID_V1):
         return None
+    legacy = tag == MOTION_FEEDBACK_FRAME_ID_V1
+    button_count = MOTION_FEEDBACK_V1_BUTTON_COUNT if legacy else MOTION_FEEDBACK_BUTTON_COUNT
     axes_list = [float(v) for v in axes]
     buttons_list = [int(v) for v in buttons]
-    if len(axes_list) < MOTION_FEEDBACK_AXIS_COUNT or len(buttons_list) < MOTION_FEEDBACK_BUTTON_COUNT:
+    if len(axes_list) < MOTION_FEEDBACK_AXIS_COUNT or len(buttons_list) < button_count:
         raise ValueError(
-            f"{MOTION_FEEDBACK_FRAME_ID} needs >= {MOTION_FEEDBACK_AXIS_COUNT} axes and >= {MOTION_FEEDBACK_BUTTON_COUNT} buttons, "
+            f"{tag} needs >= {MOTION_FEEDBACK_AXIS_COUNT} axes and >= {button_count} buttons, "
             f"got {len(axes_list)} and {len(buttons_list)}"
         )
     return MotionFeedbackSample(
@@ -245,6 +259,8 @@ def decode_motion_feedback(frame_id: str, axes: Sequence[float], buttons: Sequen
         arm_hold_left=buttons_list[MOTION_FEEDBACK_BUTTON_ARM_HOLD_LEFT] != 0,
         arm_hold_right=buttons_list[MOTION_FEEDBACK_BUTTON_ARM_HOLD_RIGHT] != 0,
         stamp_ns=int(stamp_ns),
+        # A negative value cannot come from a conforming producer; read it as "none".
+        converged_resume_count=0 if legacy else max(0, buttons_list[MOTION_FEEDBACK_BUTTON_CONVERGED_RESUME_COUNT]),
     )
 
 
@@ -304,10 +320,13 @@ __all__ = [
     "MOTION_FEEDBACK_AXIS_COUNT",
     "MOTION_FEEDBACK_BUTTON_ARM_HOLD_LEFT",
     "MOTION_FEEDBACK_BUTTON_ARM_HOLD_RIGHT",
+    "MOTION_FEEDBACK_BUTTON_CONVERGED_RESUME_COUNT",
     "MOTION_FEEDBACK_BUTTON_CONVERGING",
     "MOTION_FEEDBACK_BUTTON_COUNT",
     "MOTION_FEEDBACK_FRAME_ID",
+    "MOTION_FEEDBACK_FRAME_ID_V1",
     "MOTION_FEEDBACK_TOPIC",
+    "MOTION_FEEDBACK_V1_BUTTON_COUNT",
     "MotionFeedbackSample",
     "RECORDING_BUTTON_COUNT",
     "RECORDING_BUTTON_DEMO_INDEX",

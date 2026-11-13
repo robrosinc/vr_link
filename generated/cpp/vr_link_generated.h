@@ -494,7 +494,8 @@ struct VRState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_LEFT_HAND = 14,
     VT_RIGHT_HAND = 16,
     VT_RECORD_TOGGLE_COUNT = 18,
-    VT_TELEOP_STATE = 20
+    VT_TELEOP_STATE = 20,
+    VT_RESUME_COUNT = 22
   };
   uint64_t timestamp_ns() const {
     return GetField<uint64_t>(VT_TIMESTAMP_NS, 0);
@@ -523,6 +524,9 @@ struct VRState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   robros::vr::TeleopState teleop_state() const {
     return static_cast<robros::vr::TeleopState>(GetField<uint8_t>(VT_TELEOP_STATE, 0));
   }
+  uint32_t resume_count() const {
+    return GetField<uint32_t>(VT_RESUME_COUNT, 0);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -540,6 +544,7 @@ struct VRState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyTable(right_hand()) &&
            VerifyField<uint32_t>(verifier, VT_RECORD_TOGGLE_COUNT, 4) &&
            VerifyField<uint8_t>(verifier, VT_TELEOP_STATE, 1) &&
+           VerifyField<uint32_t>(verifier, VT_RESUME_COUNT, 4) &&
            verifier.EndTable();
   }
 };
@@ -575,6 +580,9 @@ struct VRStateBuilder {
   void add_teleop_state(robros::vr::TeleopState teleop_state) {
     fbb_.AddElement<uint8_t>(VRState::VT_TELEOP_STATE, static_cast<uint8_t>(teleop_state), 0);
   }
+  void add_resume_count(uint32_t resume_count) {
+    fbb_.AddElement<uint32_t>(VRState::VT_RESUME_COUNT, resume_count, 0);
+  }
   explicit VRStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -596,9 +604,11 @@ inline ::flatbuffers::Offset<VRState> CreateVRState(
     ::flatbuffers::Offset<robros::vr::HandState> left_hand = 0,
     ::flatbuffers::Offset<robros::vr::HandState> right_hand = 0,
     uint32_t record_toggle_count = 0,
-    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown) {
+    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown,
+    uint32_t resume_count = 0) {
   VRStateBuilder builder_(_fbb);
   builder_.add_timestamp_ns(timestamp_ns);
+  builder_.add_resume_count(resume_count);
   builder_.add_record_toggle_count(record_toggle_count);
   builder_.add_right_hand(right_hand);
   builder_.add_left_hand(left_hand);
@@ -620,7 +630,8 @@ inline ::flatbuffers::Offset<VRState> CreateVRStateDirect(
     ::flatbuffers::Offset<robros::vr::HandState> left_hand = 0,
     ::flatbuffers::Offset<robros::vr::HandState> right_hand = 0,
     uint32_t record_toggle_count = 0,
-    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown) {
+    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown,
+    uint32_t resume_count = 0) {
   auto body_joints__ = body_joints ? _fbb.CreateVectorOfStructs<robros::vr::Pose>(*body_joints) : 0;
   return robros::vr::CreateVRState(
       _fbb,
@@ -632,7 +643,8 @@ inline ::flatbuffers::Offset<VRState> CreateVRStateDirect(
       left_hand,
       right_hand,
       record_toggle_count,
-      teleop_state);
+      teleop_state,
+      resume_count);
 }
 
 struct VideoFrame FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -1209,7 +1221,8 @@ struct Signals FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_CONVERGING = 8,
     VT_CONVERGE_PROGRESS = 10,
     VT_ARM_HOLD_LEFT = 12,
-    VT_ARM_HOLD_RIGHT = 14
+    VT_ARM_HOLD_RIGHT = 14,
+    VT_CONVERGED_RESUME_COUNT = 16
   };
   bool recording() const {
     return GetField<uint8_t>(VT_RECORDING, 0) != 0;
@@ -1229,6 +1242,9 @@ struct Signals FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool arm_hold_right() const {
     return GetField<uint8_t>(VT_ARM_HOLD_RIGHT, 0) != 0;
   }
+  uint32_t converged_resume_count() const {
+    return GetField<uint32_t>(VT_CONVERGED_RESUME_COUNT, 0);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -1238,6 +1254,7 @@ struct Signals FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<float>(verifier, VT_CONVERGE_PROGRESS, 4) &&
            VerifyField<uint8_t>(verifier, VT_ARM_HOLD_LEFT, 1) &&
            VerifyField<uint8_t>(verifier, VT_ARM_HOLD_RIGHT, 1) &&
+           VerifyField<uint32_t>(verifier, VT_CONVERGED_RESUME_COUNT, 4) &&
            verifier.EndTable();
   }
 };
@@ -1264,6 +1281,9 @@ struct SignalsBuilder {
   void add_arm_hold_right(bool arm_hold_right) {
     fbb_.AddElement<uint8_t>(Signals::VT_ARM_HOLD_RIGHT, static_cast<uint8_t>(arm_hold_right), 0);
   }
+  void add_converged_resume_count(uint32_t converged_resume_count) {
+    fbb_.AddElement<uint32_t>(Signals::VT_CONVERGED_RESUME_COUNT, converged_resume_count, 0);
+  }
   explicit SignalsBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -1282,8 +1302,10 @@ inline ::flatbuffers::Offset<Signals> CreateSignals(
     bool converging = false,
     float converge_progress = 0.0f,
     bool arm_hold_left = false,
-    bool arm_hold_right = false) {
+    bool arm_hold_right = false,
+    uint32_t converged_resume_count = 0) {
   SignalsBuilder builder_(_fbb);
+  builder_.add_converged_resume_count(converged_resume_count);
   builder_.add_converge_progress(converge_progress);
   builder_.add_arm_hold_right(arm_hold_right);
   builder_.add_arm_hold_left(arm_hold_left);

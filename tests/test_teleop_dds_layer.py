@@ -261,5 +261,11 @@ def test_motion_feedback_subscriber_reports_stale_as_idle_and_feeds_signals(fake
     assert sample.converge_progress == 0.0  # deprecated: the producer's progress is not forwarded to the headset
     publisher.publish(MotionFeedbackSample(converging=False, converge_progress=1.0))
     assert not provider.sample(None).converging and provider.sample(None).converge_progress == 0.0
+    # The resume acknowledgement is forwarded unchanged and drops to 0 (none) when the feedback goes stale.
+    assert provider.sample(None).converged_resume_count == 0
+    publisher.publish(MotionFeedbackSample(converged_resume_count=77))
+    assert provider.sample(None).converged_resume_count == 77
+    clock[0] += 1.1
+    assert provider.sample(None).converged_resume_count == 0
     with pytest.raises(ValueError):
         SignalsSpec(motion_feedback="pipe").validate()

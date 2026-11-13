@@ -144,6 +144,7 @@ def build_vr_state_record(
     right_hand: HandTrackingState | None = None,
     record_toggle_count: int = 0,
     teleop_state: TeleopState = TeleopState.UNKNOWN,
+    resume_count: int = 0,
 ) -> bytes:
     """Pack one framed VRS1 record (used by tests and any Python-side sender).
 
@@ -151,7 +152,7 @@ def build_vr_state_record(
     slot valid. When ``left_hand``/``right_hand`` are None the hand tables are
     absent from the record (byte-identical to a pre-hand-tracking record).
     ``teleop_state`` UNKNOWN leaves the field at its default (byte-identical to
-    a pre-2.1 record).
+    a pre-2.1 record); ``resume_count`` 0 does the same for that field.
     """
 
     if len(joints) != BODY_JOINT_COUNT:
@@ -175,6 +176,8 @@ def build_vr_state_record(
     _vr_link.VRStateAddRecordToggleCount(builder, record_toggle_count & 0xFFFFFFFF)
     if int(teleop_state) != int(TeleopState.UNKNOWN):
         _vr_link.VRStateAddTeleopState(builder, int(TeleopState(teleop_state)))
+    if int(resume_count) != 0:
+        _vr_link.VRStateAddResumeCount(builder, int(resume_count) & 0xFFFFFFFF)
     _vr_link.VRStateAddBodyJoints(builder, joints_offset)
     # Struct fields must be created inline while their table is being built.
     head_position, head_quat = head
@@ -323,6 +326,7 @@ def decode_vr_state_payload(
             connected=True,
             record_toggle_count=state.RecordToggleCount(),
             teleop_state=TeleopState.from_wire(state.TeleopState()),
+            resume_count=int(state.ResumeCount()),
         )
     except Exception:  # noqa: BLE001 - unverifiable buffer, see docstring
         logger.warning("Dropping undecodable VRS1 record.", exc_info=True)

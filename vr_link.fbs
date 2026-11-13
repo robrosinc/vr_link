@@ -104,6 +104,16 @@ table VRState {
   // snapshots re-sent with fresh timestamps; this field is always live.
   // Unknown (0) is what senders older than this field produce.
   teleop_state: TeleopState = Unknown;
+
+  // Id of the headset's current Start/Resume request. The headset changes it
+  // each time it enters Resuming and stamps it on every record (state, not an
+  // event). The teleop producer echoes the id of the Resuming whose
+  // convergence it finished in Signals.converged_resume_count; the headset
+  // leaves Resuming for Active only when the echo equals its own id.
+  // 0 = none (senders older than this field). Senders start from a non-zero
+  // value that differs per app run and stay within 1..2^31-1 (the echo travels
+  // as an int32 Joy_ button on DDS).
+  resume_count: uint;
 }
 
 // ---------------------------------------------------------------------------
@@ -238,6 +248,14 @@ table Signals {
   // bare hand is not tracked (no controller, hand occluded). Per side.
   arm_hold_left: bool = false;
   arm_hold_right: bool = false;
+
+  // Echo of VRState.resume_count: the id of the newest Resuming whose
+  // convergence the producer finished (or that needed none) while the headset
+  // was still Resuming with that id. 0 = none: no producer report, stale
+  // feedback, skeleton lost, or nothing acknowledged yet. The headset switches
+  // Resuming -> Active when this equals its own resume_count; any other value
+  // (including a stale id of an earlier request) keeps it in Resuming.
+  converged_resume_count: uint = 0;
 }
 
 union Message { VideoFrame, Calibration, CalibrationRequest, RobotState, Signals }

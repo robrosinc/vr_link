@@ -88,6 +88,12 @@ def test_signals_carry_the_producer_feedback_and_default_idle():
     assert idle == SignalsSample()
 
 
+def test_signals_carry_the_converged_resume_count():
+    echoed = decode_signals(parse_envelope(build_signals_payload(SignalsSample(converged_resume_count=2**31 - 1), seq=1, wall_ns=2)))
+    assert echoed.converged_resume_count == 2**31 - 1 and not echoed.converging
+    assert decode_signals(parse_envelope(build_signals_payload(SignalsSample(), seq=1, wall_ns=2))).converged_resume_count == 0
+
+
 def test_signals_decoder_still_reads_progress_from_an_old_sender():
     # A pre-2026-10-21 sender wrote converge_progress; the field is deprecated, not removed,
     # so the decoder keeps reading it (receivers ignore the value).

@@ -154,6 +154,12 @@ class VRInputState:
     # even on the frozen snapshots re-sent while Paused/Countdown.
     teleop_state: TeleopState = TeleopState.UNKNOWN
 
+    # Id of the headset's current Start/Resume request (VRS1 resume_count):
+    # changes each time the headset enters Resuming. The producer echoes the id
+    # whose convergence finished (Signals.converged_resume_count). 0 = none
+    # (senders older than the field).
+    resume_count: int = 0
+
 
 class VRDevice(ABC):
     """Abstract VR input source polled once per control step."""

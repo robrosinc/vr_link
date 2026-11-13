@@ -11,6 +11,11 @@ HUD contract for ``converging`` (2026-10-21): an indicator while true, removed
 when it drops to false (the HUD returns to its normal teleop-state display).
 ``converge_progress`` is deprecated: the wire field stays for compatibility but
 senders write 0 and receivers must ignore it.
+
+``converged_resume_count`` echoes the headset's ``VRState.resume_count``: the
+id of the Resuming whose convergence the producer finished. The headset stays
+in Resuming until the echo equals its own id; 0 (no producer report, stale
+feedback) never matches.
 """
 
 from __future__ import annotations
@@ -47,6 +52,9 @@ class SignalsSample:
     converge_progress: float = 0.0  # deprecated: decoded from old senders only, never encoded (always 0 on the wire)
     arm_hold_left: bool = False
     arm_hold_right: bool = False
+    # Echo of VRState.resume_count: id of the Resuming whose convergence the producer
+    # finished; 0 = none. The headset leaves Resuming for Active when it equals its own id.
+    converged_resume_count: int = 0
 
 
 def build_signals_payload(sample: SignalsSample, *, seq: int, wall_ns: int, sim_ns: int = 0) -> bytes:
@@ -58,6 +66,7 @@ def build_signals_payload(sample: SignalsSample, *, seq: int, wall_ns: int, sim_
     _vr_link.SignalsAddConvergeProgress(builder, 0.0)  # deprecated field, fixed at 0
     _vr_link.SignalsAddArmHoldLeft(builder, bool(sample.arm_hold_left))
     _vr_link.SignalsAddArmHoldRight(builder, bool(sample.arm_hold_right))
+    _vr_link.SignalsAddConvergedResumeCount(builder, int(sample.converged_resume_count) & 0xFFFFFFFF)
     body = _vr_link.SignalsEnd(builder)
     return finish_envelope(builder, body, _vr_link.Message.Signals, seq=seq, wall_ns=wall_ns, sim_ns=sim_ns)
 
@@ -75,4 +84,5 @@ def decode_signals(env: DecodedEnvelope) -> SignalsSample:
         converge_progress=float(signals.ConvergeProgress()),
         arm_hold_left=bool(signals.ArmHoldLeft()),
         arm_hold_right=bool(signals.ArmHoldRight()),
+        converged_resume_count=int(signals.ConvergedResumeCount()),
     )

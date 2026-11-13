@@ -374,8 +374,15 @@ class VRState(object):
             return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
         return 0
 
+    # VRState
+    def ResumeCount(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint32Flags, o + self._tab.Pos)
+        return 0
+
 def VRStateStart(builder):
-    builder.StartObject(9)
+    builder.StartObject(10)
 
 def VRStateAddTimestampNs(builder, timestampNs):
     builder.PrependUint64Slot(0, timestampNs, 0)
@@ -406,6 +413,9 @@ def VRStateAddRecordToggleCount(builder, recordToggleCount):
 
 def VRStateAddTeleopState(builder, teleopState):
     builder.PrependUint8Slot(8, teleopState, 0)
+
+def VRStateAddResumeCount(builder, resumeCount):
+    builder.PrependUint32Slot(9, resumeCount, 0)
 
 def VRStateEnd(builder):
     return builder.EndObject()
@@ -1069,8 +1079,15 @@ class Signals(object):
             return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
         return False
 
+    # Signals
+    def ConvergedResumeCount(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(16))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint32Flags, o + self._tab.Pos)
+        return 0
+
 def SignalsStart(builder):
-    builder.StartObject(6)
+    builder.StartObject(7)
 
 def SignalsAddRecording(builder, recording):
     builder.PrependBoolSlot(0, recording, 0)
@@ -1089,6 +1106,9 @@ def SignalsAddArmHoldLeft(builder, armHoldLeft):
 
 def SignalsAddArmHoldRight(builder, armHoldRight):
     builder.PrependBoolSlot(5, armHoldRight, 0)
+
+def SignalsAddConvergedResumeCount(builder, convergedResumeCount):
+    builder.PrependUint32Slot(6, convergedResumeCount, 0)
 
 def SignalsEnd(builder):
     return builder.EndObject()
