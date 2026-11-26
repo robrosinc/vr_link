@@ -327,6 +327,7 @@ def decode_vr_state_payload(
             record_toggle_count=state.RecordToggleCount(),
             teleop_state=TeleopState.from_wire(state.TeleopState()),
             resume_count=int(state.ResumeCount()),
+            source_timestamp_ns=int(state.TimestampNs()),
         )
     except Exception:  # noqa: BLE001 - unverifiable buffer, see docstring
         logger.warning("Dropping undecodable VRS1 record.", exc_info=True)

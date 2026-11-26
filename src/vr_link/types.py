@@ -160,6 +160,12 @@ class VRInputState:
     # (senders older than the field).
     resume_count: int = 0
 
+    # Sender clock of this record in ns (VRS1 timestamp_ns). It runs on the
+    # sender's own clock, unrelated to ``timestamp``: use differences only.
+    # Each record carries a new value, also the frozen snapshots re-sent while
+    # Paused. 0 = the source provides none.
+    source_timestamp_ns: int = 0
+
 
 class VRDevice(ABC):
     """Abstract VR input source polled once per control step."""

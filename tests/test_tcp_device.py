@@ -335,3 +335,14 @@ def test_resume_count_round_trips_and_defaults_to_none():
     # 0 leaves the field at its default: byte-identical to a record from a sender without it.
     assert tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1, resume_count=0) == \
         tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=1)
+
+
+def test_source_timestamp_is_the_wire_value_not_the_receive_time():
+    # The receive time goes into `timestamp`; the sender clock stays available for consumers
+    # that need the spacing between records (it is unrelated to the host clock).
+    decoded = tcp.decode_vr_state_payload(_vrs1_record()[8:], timestamp=123.5)
+    assert decoded.source_timestamp_ns == 42 and decoded.timestamp == 123.5
+    record = tcp.build_vr_state_record(_joints(), valid_mask=ALL_VALID_MASK, timestamp_ns=2**63 + 5)
+    assert tcp.decode_vr_state_payload(record[8:], timestamp=0.0).source_timestamp_ns == 2**63 + 5
+    # States built without a wire record (disconnected, synthetic sources) report none.
+    assert types.VRInputState().source_timestamp_ns == 0
