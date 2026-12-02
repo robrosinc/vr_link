@@ -56,5 +56,5 @@ robot_state:
 
 signals:
   source: robot
-  recording: none
+  recording: dds            # a recorder's recording/state topic (igris_c_teleop --record); false when it is silent for 1 s
   motion_feedback: dds            # igris_c_teleop teleop/motion_feedback -> Signals.converging / arm_hold_* (idle when silent for 1 s)

@@ -140,14 +140,16 @@ ignore any other tag.
 | Topic | Direction | `frame_id` | `buttons` (int32) | `axes` (float32) |
 |---|---|---|---|---|
 | `vr/controller` | VRS1 receiver (`igris_c_teleop` producer) -> recorder, every producer tick while the skeleton is connected | `vr_link.controller.v1` | `[record_toggle_count, session_id, connected]` | left then right `ControllerInput`: `trigger, grip, button_first, button_second, button_thumbstick, thumbstick_x, thumbstick_y` (14) |
-| `recording/state` | recorder (hit-tasks Isaac bridge, a robot-side recorder) -> `vr-link-stream`, ~10 Hz and on change | `vr_link.recording.v1` | `[recording, demo_index]` (`-1` = no demo open) | none |
+| `recording/state` | recorder (the `igris_c_teleop` recorder process, the hit-tasks Isaac bridge) -> `vr-link-stream`, ~10 Hz and on change | `vr_link.recording.v1` | `[recording, demo_index]` (`-1` = no demo open) | none |
 | `teleop/motion_feedback` | VRS1 receiver (`igris_c_teleop` producer) -> `vr-link-stream`, every producer tick while the skeleton is connected | `vr_link.motion_feedback.v2` (`.v1`, without the last button, is still decoded) | `[converging, arm_hold_left, arm_hold_right, converged_resume_count]` | `[converge_progress]` (deprecated since 2026-10-21; kept in the layout, not forwarded to the headset) |
 
 `session_id` is the relay's counter of headset (re)connections: DDS hides the
 TCP connection boundary, so the consumer re-seeds the parity rule when it
 changes instead of reading a restarted counter as presses
 (`RecordToggleTracker`). `vr-link-stream` reads `recording/state` when
-`signals.recording: dds` and reports `false` after 1 s of silence, and
+`signals.recording: dds` (the packaged DDS and USB configs; without a recorder
+on the namespace the flag simply stays `false`) and reports `false` after 1 s
+of silence, and
 `teleop/motion_feedback` when `signals.motion_feedback: dds` (the packaged
 configs) and reports idle (not converging, no hold) after 1 s of silence; both
 land in the `Signals` record. The producer sends its feedback over DDS rather

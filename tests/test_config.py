@@ -23,6 +23,8 @@ def test_packaged_defaults_load(kind):
         assert cfg.calibration.yaml_path == config.data_path("calibration/igris_c_eyes_stereo.yaml")
         assert cfg.signals.source is SourceKind.ROBOT and cfg.needs_dds()
         assert cfg.tolerances.actual_ms == 5.0 and cfg.tolerances.reference_ms == 15.0
+        # The HUD shows a recorder's state on the robot too (2026-12-02); without a recorder it stays off.
+        assert cfg.signals.recording == "dds" and cfg.dds.topics.recording_state == "recording/state"
     # Every packaged config shows the inference node's final command as body_reference (2026-10-21).
     assert cfg.robot_state.reference == "dds" and cfg.robot_state.reference_topic == "lowcmd"
     assert cfg.dds.topics.lowcmd == "lowcmd" and "reference_lowcmd" in cfg.robot_state.dds_subscriptions()
@@ -75,7 +77,7 @@ def test_packaged_mujoco_dds_config_loads():
     path = config.packaged_path("configs/stream_dds_mujoco.yaml")
     cfg = config.load_pump_config(path, "dds")
     assert cfg.calibration.provider == "ideal_from_config" and cfg.calibration.ideal.fovy_deg == 90.0
-    assert cfg.signals.source is SourceKind.MUJOCO and cfg.signals.recording == "none"
+    assert cfg.signals.source is SourceKind.MUJOCO and cfg.signals.recording == "dds"
     assert cfg.dds.camera_topic == "sensor/eyes_stereo/compressed" and cfg.dds.namespace == ""
     assert cfg.robot_state.dds_fields() == {"actual", "reference", "hand_actual", "hand_command"}
     assert cfg.robot_state.base_pose == "none"
