@@ -1,0 +1,69 @@
+// DRAFT for human review. Not compiled with flatc, not used by any code.
+// vr_link protocol 3 (proposal): types shared by the uplink and the downlink.
+//
+// Framing (the one part a .fbs cannot express; same in both directions):
+//
+//   magic  u32 big-endian = 0x56524C33 ("VRL3")
+//   length u32 big-endian = size of the FlatBuffers payload in bytes
+//   payload                = uplink.Packet (headset -> PC) or downlink.Packet (PC -> headset)
+//
+// Versioning: the first record each side sends on a new connection is a Hello.
+// A different protocol_major ends the connection with a visible error on both
+// sides. Within one major version the schema only grows: fields are appended
+// to tables, union members and enum values are appended, nothing is removed,
+// reordered or retyped.
+
+namespace robros.vr;
+
+// Position in meters, quaternion in wxyz order. Right-handed, Z-up, X-forward
+// world frame of the PC side. valid = the sender has a measurement.
+struct Pose {
+  px: float;
+  py: float;
+  pz: float;
+  qw: float;
+  qx: float;
+  qy: float;
+  qz: float;
+  valid: bool;
+}
+
+// Index of each entry of uplink.Tracking.body_joints (24 entries, this order).
+// Same order as the PICO body tracking joints.
+enum BodyJoint : ubyte {
+  Pelvis = 0,
+  LeftHip,
+  RightHip,
+  Spine1,
+  LeftKnee,
+  RightKnee,
+  Spine2,
+  LeftAnkle,
+  RightAnkle,
+  Spine3,
+  LeftFoot,
+  RightFoot,
+  Neck,
+  LeftCollar,
+  RightCollar,
+  Head,
+  LeftShoulder,
+  RightShoulder,
+  LeftElbow,
+  RightElbow,
+  LeftWrist,
+  RightWrist,
+  LeftHand,
+  RightHand
+}
+
+// Headset teleop control state machine.
+enum TeleopState : ubyte { Unknown = 0, Stopped = 1, Countdown = 2, Resuming = 3, Active = 4, Paused = 5 }
+
+// First record of every connection, in both directions.
+table Hello {
+  protocol_major: ushort;
+  protocol_minor: ushort;
+  // Free text for logs and the HUD (app or package version). Never parsed.
+  sender: string;
+}

@@ -31,3 +31,21 @@ fi
     -o "$REPO_ROOT/generated/python" \
     "$REPO_ROOT/vr_link.fbs"
 echo "Regenerated generated/cpp/vr_link_generated.h and generated/python/vr_link_generated.py"
+
+# Protocol 3 (schema/). C++: one header per file, the uplink and downlink
+# headers include the common one. Python: uplink and downlink both define
+# Message and Packet, so each gets its own module, and --gen-all copies the
+# common types into both (without it the modules reference an undefined Pose).
+"$FLATC" --cpp \
+    -o "$REPO_ROOT/generated/cpp" \
+    "$REPO_ROOT/schema/vr_link_common.fbs" \
+    "$REPO_ROOT/schema/vr_link_uplink.fbs" \
+    "$REPO_ROOT/schema/vr_link_downlink.fbs"
+"$FLATC" --python --gen-onefile --gen-all \
+    -o "$REPO_ROOT/generated/python" \
+    "$REPO_ROOT/schema/vr_link_uplink.fbs"
+"$FLATC" --python --gen-onefile --gen-all \
+    -o "$REPO_ROOT/generated/python" \
+    "$REPO_ROOT/schema/vr_link_downlink.fbs"
+echo "Regenerated generated/cpp/vr_link_{common,uplink,downlink}_generated.h and" \
+    "generated/python/vr_link_{uplink,downlink}_generated.py"

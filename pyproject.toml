@@ -57,7 +57,7 @@ vr-link-calibrate-cams = "vr_link.tools.calibrate_cams:main"
 # Two import roots: flatc output stays a flat module under generated/python;
 # the hand-written package lives under src/vr_link.
 package-dir = {"" = "generated/python", "vr_link" = "src/vr_link"}
-py-modules = ["vr_link_generated"]
+py-modules = ["vr_link_generated", "vr_link_uplink_generated", "vr_link_downlink_generated"]
 packages = [
     "vr_link",
     "vr_link.calibration",
