@@ -1,0 +1,98 @@
+// vr_link protocol 3: headset -> PC. Framing and versioning: vr_link_common.fbs.
+
+include "vr_link_common.fbs";
+
+namespace robros.vr.uplink;
+
+// One hand controller. Buttons are floats so analog values and binary buttons
+// (0.0 / 1.0) share one shape.
+table ControllerInput {
+  trigger: float;
+  grip: float;
+  button_first: float;       // right controller: A, left controller: X
+  button_second: float;      // right controller: B, left controller: Y
+  button_thumbstick: float;  // thumbstick click
+  thumbstick_x: float;       // [-1, 1]
+  thumbstick_y: float;       // [-1, 1]
+  // The XR runtime tracks this controller (the operator holds it).
+  tracked: bool = false;
+}
+
+// Hand-tracking keypoints of one hand.
+table HandTracking {
+  // False: the receiver must not act on the keypoints.
+  tracked: bool;
+  // Hand-tracking wrist in the world frame.
+  wrist: robros.vr.Pose;
+  // 26 entries in the OpenXR XR_EXT_hand_tracking joint order, relative to the
+  // wrist keypoint and expressed in the wrist frame.
+  keypoints: [robros.vr.Pose];
+}
+
+// What the headset measures.
+table Tracking {
+  // 24 entries indexed by robros.vr.BodyJoint.
+  body_joints: [robros.vr.Pose];
+  // Raw HMD pose.
+  head: robros.vr.Pose;
+  // Null when the headset build has no hand tracking.
+  left_hand: HandTracking;
+  right_hand: HandTracking;
+}
+
+// What the operator presses.
+table Input {
+  left: ControllerInput;
+  right: ControllerInput;
+}
+
+// What the headset asks of the PC side. State, never events: the receiver
+// detects the transitions.
+table Control {
+  teleop_state: robros.vr.TeleopState = Unknown;
+  // Id of the current Start/Resume request. Changes each time the headset
+  // enters Resuming; echoed in downlink.TeleopFeedback. 0 = none.
+  resume_id: uint;
+  // Recording toggle requests as a monotonic counter.
+  record_toggle_count: uint;
+}
+
+// One snapshot of the operator, sent at the tracking rate. The parts belong to
+// the same instant and travel together.
+table OperatorState {
+  // What the robot follows. Null or without body_joints: the receiver has
+  // nothing to command from this record.
+  tracking: Tracking;
+  input: Input;
+  control: Control;
+  // 3.1. Live measurement for the retarget preview (body_joints and head; the
+  // hands are not used). Never commanded to the robot: the receiver answers
+  // with downlink.RetargetPreview. Null when the headset shows no preview.
+  // Sent only to a PC whose Hello says protocol 3.1 or newer.
+  preview: Tracking;
+}
+
+// Asks for one downlink.Calibration.
+table CalibrationRequest {}
+
+// 3.1. Which video streams the headset wants, sent on the downlink connection
+// (9100) after the headset's Hello. A level: the newest record applies. Every
+// new connection starts from the defaults below.
+table StreamControl {
+  eyes: bool = true;
+  head_rgb: bool = false;
+}
+
+union Message { Hello: robros.vr.Hello, OperatorState, CalibrationRequest, StreamControl }
+
+table Packet {
+  // +1 per packet the sender builds on a connection. The sender may drop a
+  // packet it could not send in time, so a gap means a packet was dropped
+  // before the socket, not lost on it.
+  seq: uint;
+  // Headset clock when the body was sampled. 0 for Hello and CalibrationRequest.
+  time_ns: ulong;
+  body: Message;
+}
+
+root_type Packet;

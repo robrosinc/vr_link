@@ -1,0 +1,160 @@
+// vr_link protocol 3: PC -> headset. Framing and versioning: vr_link_common.fbs.
+
+include "vr_link_common.fbs";
+
+namespace robros.vr.downlink;
+
+// Which kind of system is behind the PC side (HUD label only).
+enum SourceKind : ubyte { Unknown = 0, Robot = 1, MuJoCo = 2, Isaac = 3 }
+
+// Which camera a VideoFrame carries. Each stream is its own H.264 sequence.
+enum VideoStream : ubyte { EyesStereo = 0, HeadRgb = 1 }
+
+// One H.264 Annex-B access unit. EyesStereo is side by side (left eye in the
+// left half). SPS/PPS repeat on every key frame.
+table VideoFrame {
+  stream: VideoStream = EyesStereo;
+  width: uint;
+  height: uint;
+  is_key: bool;
+  data: [ubyte];
+}
+
+// Per-eye camera model in pixels of the per-eye image: OpenCV fisheye
+// intrinsics and the stereoRectify rotation.
+table CameraModel {
+  fx: float;
+  fy: float;
+  cx: float;
+  cy: float;
+  k1: float;
+  k2: float;
+  k3: float;
+  k4: float;
+  r: [float];   // 9 values, row-major
+}
+
+table Calibration {
+  image_width: uint;    // per eye
+  image_height: uint;
+  left: CameraModel;
+  right: CameraModel;
+}
+
+// Robot joints. Each group has its own valid flag and source stamp; an invalid
+// group carries an empty vector.
+// body_*: 31 radians in the robot joint order. hand_*: 12 normalized values in
+// motor-id order (right 11..16, then left 21..26).
+table RobotState {
+  body_actual: [float];
+  body_actual_valid: bool;
+  body_actual_stamp_ns: ulong;
+
+  body_reference: [float];
+  body_reference_valid: bool;
+  body_reference_stamp_ns: ulong;
+
+  hand_actual: [float];
+  hand_actual_valid: bool;
+  hand_actual_stamp_ns: ulong;
+
+  hand_command: [float];
+  hand_command_valid: bool;
+  hand_command_stamp_ns: ulong;
+
+  // Robot base in the world frame; Pose.valid is false without an estimate.
+  base_pose: robros.vr.Pose;
+}
+
+// What the teleop producer reports back about the operator's requests.
+table TeleopFeedback {
+  // The reference is ramping from the robot's measured pose to the operator's.
+  converging: bool = false;
+  // The producer holds this arm because the bare hand is not tracked.
+  arm_hold_left: bool = false;
+  arm_hold_right: bool = false;
+  // Echo of uplink.Control.resume_id: the request whose convergence finished.
+  // The headset goes Resuming -> Active when this equals its own id. 0 = none.
+  converged_resume_id: uint = 0;
+}
+
+// State of the PC side itself.
+table LinkStatus {
+  source: SourceKind = Unknown;
+  // Episode recording is active.
+  recording: bool;
+  // 3.1. DDS settings of the sending process, for the headset's link pages
+  // (the headset is no DDS participant). -1 / empty = not reported.
+  dds_domain_id: int = -1;
+  dds_namespace: string;
+  // Network interface DDS is pinned to; empty when it is not pinned.
+  dds_interface: string;
+}
+
+// 3.1. The robot pose the retargeting gives for uplink.OperatorState.preview.
+// Display only; the robot is not commanded with it.
+table RetargetPreview {
+  // 31 radians in the robot joint order (as RobotState.body_*).
+  joints: [float];
+  // Robot base in the world frame of the uplink poses.
+  base: robros.vr.Pose;
+}
+
+// 3.1. Why the PC has no calibration to send.
+enum CalibrationUnavailableReason : ubyte {
+  Unknown = 0,
+  NotConfigured = 1,   // calibration is disabled or no source is configured
+  FileMissing = 2,     // the configured calibration file does not exist
+  FileInvalid = 3,     // the file or the computed model is not a valid calibration
+  NotReady = 4         // the model needs a camera frame that has not arrived yet
+}
+
+// 3.1. Answer to a CalibrationRequest (9101) when there is no Calibration.
+table CalibrationUnavailable {
+  reason: CalibrationUnavailableReason = Unknown;
+  // Free text for logs and the HUD. Never parsed.
+  detail: string;
+}
+
+// 3.1. Announces a PC side on the LAN: one framed Packet per UDP datagram,
+// broadcast to port 9103. The receiver takes the address from the datagram.
+table Beacon {
+  // Host name of the PC (list label).
+  name: string;
+  source: SourceKind = Unknown;
+  // TCP ports of the three connections.
+  downlink_port: ushort;
+  calibration_port: ushort;
+  uplink_port: ushort;
+}
+
+// One snapshot of the PC side. Sent right before the EyesStereo frame it
+// belongs to (same wall_ns / sim_ns), and alone as a heartbeat when no frames
+// are produced. The three parts travel together.
+table State {
+  robot: RobotState;
+  feedback: TeleopFeedback;
+  link: LinkStatus;
+}
+
+union Message {
+  Hello: robros.vr.Hello,
+  State,
+  VideoFrame,
+  Calibration,
+  RetargetPreview,
+  CalibrationUnavailable,
+  Beacon
+}
+
+table Packet {
+  // +1 per packet on a connection.
+  seq: uint;
+  // CLOCK_REALTIME of the frame or sample.
+  wall_ns: ulong;
+  // Simulation time, 0 on the real robot.
+  sim_ns: ulong;
+  body: Message;
+}
+
+root_type Packet;
