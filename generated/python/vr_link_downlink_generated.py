@@ -54,12 +54,23 @@ class VideoStream(object):
     HeadRgb = 1
 
 
+class CalibrationUnavailableReason(object):
+    Unknown = 0
+    NotConfigured = 1
+    FileMissing = 2
+    FileInvalid = 3
+    NotReady = 4
+
+
 class Message(object):
     NONE = 0
     Hello = 1
     State = 2
     VideoFrame = 3
     Calibration = 4
+    RetargetPreview = 5
+    CalibrationUnavailable = 6
+    Beacon = 7
 
 
 class Pose(object):
@@ -819,8 +830,29 @@ class LinkStatus(object):
             return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
         return False
 
+    # LinkStatus
+    def DdsDomainId(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Int32Flags, o + self._tab.Pos)
+        return -1
+
+    # LinkStatus
+    def DdsNamespace(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # LinkStatus
+    def DdsInterface(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
 def LinkStatusStart(builder):
-    builder.StartObject(2)
+    builder.StartObject(5)
 
 def LinkStatusAddSource(builder, source):
     builder.PrependUint8Slot(0, source, 0)
@@ -828,7 +860,210 @@ def LinkStatusAddSource(builder, source):
 def LinkStatusAddRecording(builder, recording):
     builder.PrependBoolSlot(1, recording, 0)
 
+def LinkStatusAddDdsDomainId(builder, ddsDomainId):
+    builder.PrependInt32Slot(2, ddsDomainId, -1)
+
+def LinkStatusAddDdsNamespace(builder, ddsNamespace):
+    builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(ddsNamespace), 0)
+
+def LinkStatusAddDdsInterface(builder, ddsInterface):
+    builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(ddsInterface), 0)
+
 def LinkStatusEnd(builder):
+    return builder.EndObject()
+
+
+
+class RetargetPreview(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = RetargetPreview()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsRetargetPreview(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # RetargetPreview
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # RetargetPreview
+    def Joints(self, j):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.Get(flatbuffers.number_types.Float32Flags, a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 4))
+        return 0
+
+    # RetargetPreview
+    def JointsAsNumpy(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.GetVectorAsNumpy(flatbuffers.number_types.Float32Flags, o)
+        return 0
+
+    # RetargetPreview
+    def JointsLength(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # RetargetPreview
+    def JointsIsNone(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        return o == 0
+
+    # RetargetPreview
+    def Base(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            x = o + self._tab.Pos
+            obj = Pose()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+def RetargetPreviewStart(builder):
+    builder.StartObject(2)
+
+def RetargetPreviewAddJoints(builder, joints):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(joints), 0)
+
+def RetargetPreviewStartJointsVector(builder, numElems):
+    return builder.StartVector(4, numElems, 4)
+
+def RetargetPreviewAddBase(builder, base):
+    builder.PrependStructSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(base), 0)
+
+def RetargetPreviewEnd(builder):
+    return builder.EndObject()
+
+
+
+class CalibrationUnavailable(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = CalibrationUnavailable()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsCalibrationUnavailable(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # CalibrationUnavailable
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # CalibrationUnavailable
+    def Reason(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # CalibrationUnavailable
+    def Detail(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+def CalibrationUnavailableStart(builder):
+    builder.StartObject(2)
+
+def CalibrationUnavailableAddReason(builder, reason):
+    builder.PrependUint8Slot(0, reason, 0)
+
+def CalibrationUnavailableAddDetail(builder, detail):
+    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(detail), 0)
+
+def CalibrationUnavailableEnd(builder):
+    return builder.EndObject()
+
+
+
+class Beacon(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = Beacon()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsBeacon(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # Beacon
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # Beacon
+    def Name(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # Beacon
+    def Source(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # Beacon
+    def DownlinkPort(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint16Flags, o + self._tab.Pos)
+        return 0
+
+    # Beacon
+    def CalibrationPort(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint16Flags, o + self._tab.Pos)
+        return 0
+
+    # Beacon
+    def UplinkPort(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint16Flags, o + self._tab.Pos)
+        return 0
+
+def BeaconStart(builder):
+    builder.StartObject(5)
+
+def BeaconAddName(builder, name):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(name), 0)
+
+def BeaconAddSource(builder, source):
+    builder.PrependUint8Slot(1, source, 0)
+
+def BeaconAddDownlinkPort(builder, downlinkPort):
+    builder.PrependUint16Slot(2, downlinkPort, 0)
+
+def BeaconAddCalibrationPort(builder, calibrationPort):
+    builder.PrependUint16Slot(3, calibrationPort, 0)
+
+def BeaconAddUplinkPort(builder, uplinkPort):
+    builder.PrependUint16Slot(4, uplinkPort, 0)
+
+def BeaconEnd(builder):
     return builder.EndObject()
 
 

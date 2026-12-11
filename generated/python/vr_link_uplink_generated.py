@@ -47,6 +47,7 @@ class Message(object):
     Hello = 1
     OperatorState = 2
     CalibrationRequest = 3
+    StreamControl = 4
 
 
 class Pose(object):
@@ -581,8 +582,18 @@ class OperatorState(object):
             return obj
         return None
 
+    # OperatorState
+    def Preview(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            x = self._tab.Indirect(o + self._tab.Pos)
+            obj = Tracking()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
 def OperatorStateStart(builder):
-    builder.StartObject(3)
+    builder.StartObject(4)
 
 def OperatorStateAddTracking(builder, tracking):
     builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(tracking), 0)
@@ -592,6 +603,9 @@ def OperatorStateAddInput(builder, input):
 
 def OperatorStateAddControl(builder, control):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(control), 0)
+
+def OperatorStateAddPreview(builder, preview):
+    builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(preview), 0)
 
 def OperatorStateEnd(builder):
     return builder.EndObject()
@@ -620,6 +634,52 @@ def CalibrationRequestStart(builder):
     builder.StartObject(0)
 
 def CalibrationRequestEnd(builder):
+    return builder.EndObject()
+
+
+
+class StreamControl(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = StreamControl()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsStreamControl(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # StreamControl
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # StreamControl
+    def Eyes(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return True
+
+    # StreamControl
+    def HeadRgb(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+def StreamControlStart(builder):
+    builder.StartObject(2)
+
+def StreamControlAddEyes(builder, eyes):
+    builder.PrependBoolSlot(0, eyes, 1)
+
+def StreamControlAddHeadRgb(builder, headRgb):
+    builder.PrependBoolSlot(1, headRgb, 0)
+
+def StreamControlEnd(builder):
     return builder.EndObject()
 
 

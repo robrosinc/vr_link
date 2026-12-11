@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vr-link"
-version = "3.0.0"
+version = "3.1.0"
 description = "Wire schema of the link between the VR headset app and the PC side (vr_link protocol 3) and its generated FlatBuffers bindings"
 requires-python = ">=3.9"
 # Runtime must stay compatible with the flatc that generated the bindings

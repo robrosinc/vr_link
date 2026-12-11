@@ -83,6 +83,49 @@ table LinkStatus {
   source: SourceKind = Unknown;
   // Episode recording is active.
   recording: bool;
+  // 3.1. DDS settings of the sending process, for the headset's link pages
+  // (the headset is no DDS participant). -1 / empty = not reported.
+  dds_domain_id: int = -1;
+  dds_namespace: string;
+  // Network interface DDS is pinned to; empty when it is not pinned.
+  dds_interface: string;
+}
+
+// 3.1. The robot pose the retargeting gives for uplink.OperatorState.preview.
+// Display only; the robot is not commanded with it.
+table RetargetPreview {
+  // 31 radians in the robot joint order (as RobotState.body_*).
+  joints: [float];
+  // Robot base in the world frame of the uplink poses.
+  base: robros.vr.Pose;
+}
+
+// 3.1. Why the PC has no calibration to send.
+enum CalibrationUnavailableReason : ubyte {
+  Unknown = 0,
+  NotConfigured = 1,   // calibration is disabled or no source is configured
+  FileMissing = 2,     // the configured calibration file does not exist
+  FileInvalid = 3,     // the file or the computed model is not a valid calibration
+  NotReady = 4         // the model needs a camera frame that has not arrived yet
+}
+
+// 3.1. Answer to a CalibrationRequest (9101) when there is no Calibration.
+table CalibrationUnavailable {
+  reason: CalibrationUnavailableReason = Unknown;
+  // Free text for logs and the HUD. Never parsed.
+  detail: string;
+}
+
+// 3.1. Announces a PC side on the LAN: one framed Packet per UDP datagram,
+// broadcast to port 9103. The receiver takes the address from the datagram.
+table Beacon {
+  // Host name of the PC (list label).
+  name: string;
+  source: SourceKind = Unknown;
+  // TCP ports of the three connections.
+  downlink_port: ushort;
+  calibration_port: ushort;
+  uplink_port: ushort;
 }
 
 // One snapshot of the PC side. Sent right before the EyesStereo frame it
@@ -94,7 +137,15 @@ table State {
   link: LinkStatus;
 }
 
-union Message { Hello: robros.vr.Hello, State, VideoFrame, Calibration }
+union Message {
+  Hello: robros.vr.Hello,
+  State,
+  VideoFrame,
+  Calibration,
+  RetargetPreview,
+  CalibrationUnavailable,
+  Beacon
+}
 
 table Packet {
   // +1 per packet on a connection.

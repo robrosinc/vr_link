@@ -40,6 +40,9 @@ struct OperatorStateBuilder;
 struct CalibrationRequest;
 struct CalibrationRequestBuilder;
 
+struct StreamControl;
+struct StreamControlBuilder;
+
 struct Packet;
 struct PacketBuilder;
 
@@ -48,33 +51,36 @@ enum Message : uint8_t {
   Message_Hello = 1,
   Message_OperatorState = 2,
   Message_CalibrationRequest = 3,
+  Message_StreamControl = 4,
   Message_MIN = Message_NONE,
-  Message_MAX = Message_CalibrationRequest
+  Message_MAX = Message_StreamControl
 };
 
-inline const Message (&EnumValuesMessage())[4] {
+inline const Message (&EnumValuesMessage())[5] {
   static const Message values[] = {
     Message_NONE,
     Message_Hello,
     Message_OperatorState,
-    Message_CalibrationRequest
+    Message_CalibrationRequest,
+    Message_StreamControl
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[5] = {
+  static const char * const names[6] = {
     "NONE",
     "Hello",
     "OperatorState",
     "CalibrationRequest",
+    "StreamControl",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_CalibrationRequest)) return "";
+  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_StreamControl)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -93,6 +99,10 @@ template<> struct MessageTraits<robros::vr::uplink::OperatorState> {
 
 template<> struct MessageTraits<robros::vr::uplink::CalibrationRequest> {
   static const Message enum_value = Message_CalibrationRequest;
+};
+
+template<> struct MessageTraits<robros::vr::uplink::StreamControl> {
+  static const Message enum_value = Message_StreamControl;
 };
 
 template <bool B = false>
@@ -499,7 +509,8 @@ struct OperatorState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_TRACKING = 4,
     VT_INPUT = 6,
-    VT_CONTROL = 8
+    VT_CONTROL = 8,
+    VT_PREVIEW = 10
   };
   const robros::vr::uplink::Tracking *tracking() const {
     return GetPointer<const robros::vr::uplink::Tracking *>(VT_TRACKING);
@@ -510,6 +521,9 @@ struct OperatorState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const robros::vr::uplink::Control *control() const {
     return GetPointer<const robros::vr::uplink::Control *>(VT_CONTROL);
   }
+  const robros::vr::uplink::Tracking *preview() const {
+    return GetPointer<const robros::vr::uplink::Tracking *>(VT_PREVIEW);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -519,6 +533,8 @@ struct OperatorState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyTable(input()) &&
            VerifyOffset(verifier, VT_CONTROL) &&
            verifier.VerifyTable(control()) &&
+           VerifyOffset(verifier, VT_PREVIEW) &&
+           verifier.VerifyTable(preview()) &&
            verifier.EndTable();
   }
 };
@@ -536,6 +552,9 @@ struct OperatorStateBuilder {
   void add_control(::flatbuffers::Offset<robros::vr::uplink::Control> control) {
     fbb_.AddOffset(OperatorState::VT_CONTROL, control);
   }
+  void add_preview(::flatbuffers::Offset<robros::vr::uplink::Tracking> preview) {
+    fbb_.AddOffset(OperatorState::VT_PREVIEW, preview);
+  }
   explicit OperatorStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -551,8 +570,10 @@ inline ::flatbuffers::Offset<OperatorState> CreateOperatorState(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     ::flatbuffers::Offset<robros::vr::uplink::Tracking> tracking = 0,
     ::flatbuffers::Offset<robros::vr::uplink::Input> input = 0,
-    ::flatbuffers::Offset<robros::vr::uplink::Control> control = 0) {
+    ::flatbuffers::Offset<robros::vr::uplink::Control> control = 0,
+    ::flatbuffers::Offset<robros::vr::uplink::Tracking> preview = 0) {
   OperatorStateBuilder builder_(_fbb);
+  builder_.add_preview(preview);
   builder_.add_control(control);
   builder_.add_input(input);
   builder_.add_tracking(tracking);
@@ -589,6 +610,58 @@ inline ::flatbuffers::Offset<CalibrationRequest> CreateCalibrationRequest(
   return builder_.Finish();
 }
 
+struct StreamControl FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef StreamControlBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_EYES = 4,
+    VT_HEAD_RGB = 6
+  };
+  bool eyes() const {
+    return GetField<uint8_t>(VT_EYES, 1) != 0;
+  }
+  bool head_rgb() const {
+    return GetField<uint8_t>(VT_HEAD_RGB, 0) != 0;
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_EYES, 1) &&
+           VerifyField<uint8_t>(verifier, VT_HEAD_RGB, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct StreamControlBuilder {
+  typedef StreamControl Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_eyes(bool eyes) {
+    fbb_.AddElement<uint8_t>(StreamControl::VT_EYES, static_cast<uint8_t>(eyes), 1);
+  }
+  void add_head_rgb(bool head_rgb) {
+    fbb_.AddElement<uint8_t>(StreamControl::VT_HEAD_RGB, static_cast<uint8_t>(head_rgb), 0);
+  }
+  explicit StreamControlBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<StreamControl> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<StreamControl>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<StreamControl> CreateStreamControl(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    bool eyes = true,
+    bool head_rgb = false) {
+  StreamControlBuilder builder_(_fbb);
+  builder_.add_head_rgb(head_rgb);
+  builder_.add_eyes(eyes);
+  return builder_.Finish();
+}
+
 struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef PacketBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
@@ -619,6 +692,9 @@ struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const robros::vr::uplink::CalibrationRequest *body_as_CalibrationRequest() const {
     return body_type() == robros::vr::uplink::Message_CalibrationRequest ? static_cast<const robros::vr::uplink::CalibrationRequest *>(body()) : nullptr;
   }
+  const robros::vr::uplink::StreamControl *body_as_StreamControl() const {
+    return body_type() == robros::vr::uplink::Message_StreamControl ? static_cast<const robros::vr::uplink::StreamControl *>(body()) : nullptr;
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -641,6 +717,10 @@ template<> inline const robros::vr::uplink::OperatorState *Packet::body_as<robro
 
 template<> inline const robros::vr::uplink::CalibrationRequest *Packet::body_as<robros::vr::uplink::CalibrationRequest>() const {
   return body_as_CalibrationRequest();
+}
+
+template<> inline const robros::vr::uplink::StreamControl *Packet::body_as<robros::vr::uplink::StreamControl>() const {
+  return body_as_StreamControl();
 }
 
 struct PacketBuilder {
@@ -700,6 +780,10 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message_CalibrationRequest: {
       auto ptr = reinterpret_cast<const robros::vr::uplink::CalibrationRequest *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_StreamControl: {
+      auto ptr = reinterpret_cast<const robros::vr::uplink::StreamControl *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

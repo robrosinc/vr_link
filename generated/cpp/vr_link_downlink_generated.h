@@ -37,6 +37,15 @@ struct TeleopFeedbackBuilder;
 struct LinkStatus;
 struct LinkStatusBuilder;
 
+struct RetargetPreview;
+struct RetargetPreviewBuilder;
+
+struct CalibrationUnavailable;
+struct CalibrationUnavailableBuilder;
+
+struct Beacon;
+struct BeaconBuilder;
+
 struct State;
 struct StateBuilder;
 
@@ -109,41 +118,89 @@ inline const char *EnumNameVideoStream(VideoStream e) {
   return EnumNamesVideoStream()[index];
 }
 
+enum CalibrationUnavailableReason : uint8_t {
+  CalibrationUnavailableReason_Unknown = 0,
+  CalibrationUnavailableReason_NotConfigured = 1,
+  CalibrationUnavailableReason_FileMissing = 2,
+  CalibrationUnavailableReason_FileInvalid = 3,
+  CalibrationUnavailableReason_NotReady = 4,
+  CalibrationUnavailableReason_MIN = CalibrationUnavailableReason_Unknown,
+  CalibrationUnavailableReason_MAX = CalibrationUnavailableReason_NotReady
+};
+
+inline const CalibrationUnavailableReason (&EnumValuesCalibrationUnavailableReason())[5] {
+  static const CalibrationUnavailableReason values[] = {
+    CalibrationUnavailableReason_Unknown,
+    CalibrationUnavailableReason_NotConfigured,
+    CalibrationUnavailableReason_FileMissing,
+    CalibrationUnavailableReason_FileInvalid,
+    CalibrationUnavailableReason_NotReady
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesCalibrationUnavailableReason() {
+  static const char * const names[6] = {
+    "Unknown",
+    "NotConfigured",
+    "FileMissing",
+    "FileInvalid",
+    "NotReady",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameCalibrationUnavailableReason(CalibrationUnavailableReason e) {
+  if (::flatbuffers::IsOutRange(e, CalibrationUnavailableReason_Unknown, CalibrationUnavailableReason_NotReady)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesCalibrationUnavailableReason()[index];
+}
+
 enum Message : uint8_t {
   Message_NONE = 0,
   Message_Hello = 1,
   Message_State = 2,
   Message_VideoFrame = 3,
   Message_Calibration = 4,
+  Message_RetargetPreview = 5,
+  Message_CalibrationUnavailable = 6,
+  Message_Beacon = 7,
   Message_MIN = Message_NONE,
-  Message_MAX = Message_Calibration
+  Message_MAX = Message_Beacon
 };
 
-inline const Message (&EnumValuesMessage())[5] {
+inline const Message (&EnumValuesMessage())[8] {
   static const Message values[] = {
     Message_NONE,
     Message_Hello,
     Message_State,
     Message_VideoFrame,
-    Message_Calibration
+    Message_Calibration,
+    Message_RetargetPreview,
+    Message_CalibrationUnavailable,
+    Message_Beacon
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[6] = {
+  static const char * const names[9] = {
     "NONE",
     "Hello",
     "State",
     "VideoFrame",
     "Calibration",
+    "RetargetPreview",
+    "CalibrationUnavailable",
+    "Beacon",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_Calibration)) return "";
+  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_Beacon)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -166,6 +223,18 @@ template<> struct MessageTraits<robros::vr::downlink::VideoFrame> {
 
 template<> struct MessageTraits<robros::vr::downlink::Calibration> {
   static const Message enum_value = Message_Calibration;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::RetargetPreview> {
+  static const Message enum_value = Message_RetargetPreview;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::CalibrationUnavailable> {
+  static const Message enum_value = Message_CalibrationUnavailable;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::Beacon> {
+  static const Message enum_value = Message_Beacon;
 };
 
 template <bool B = false>
@@ -773,7 +842,10 @@ struct LinkStatus FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef LinkStatusBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_SOURCE = 4,
-    VT_RECORDING = 6
+    VT_RECORDING = 6,
+    VT_DDS_DOMAIN_ID = 8,
+    VT_DDS_NAMESPACE = 10,
+    VT_DDS_INTERFACE = 12
   };
   robros::vr::downlink::SourceKind source() const {
     return static_cast<robros::vr::downlink::SourceKind>(GetField<uint8_t>(VT_SOURCE, 0));
@@ -781,11 +853,25 @@ struct LinkStatus FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool recording() const {
     return GetField<uint8_t>(VT_RECORDING, 0) != 0;
   }
+  int32_t dds_domain_id() const {
+    return GetField<int32_t>(VT_DDS_DOMAIN_ID, -1);
+  }
+  const ::flatbuffers::String *dds_namespace() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_DDS_NAMESPACE);
+  }
+  const ::flatbuffers::String *dds_interface() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_DDS_INTERFACE);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint8_t>(verifier, VT_SOURCE, 1) &&
            VerifyField<uint8_t>(verifier, VT_RECORDING, 1) &&
+           VerifyField<int32_t>(verifier, VT_DDS_DOMAIN_ID, 4) &&
+           VerifyOffset(verifier, VT_DDS_NAMESPACE) &&
+           verifier.VerifyString(dds_namespace()) &&
+           VerifyOffset(verifier, VT_DDS_INTERFACE) &&
+           verifier.VerifyString(dds_interface()) &&
            verifier.EndTable();
   }
 };
@@ -799,6 +885,15 @@ struct LinkStatusBuilder {
   }
   void add_recording(bool recording) {
     fbb_.AddElement<uint8_t>(LinkStatus::VT_RECORDING, static_cast<uint8_t>(recording), 0);
+  }
+  void add_dds_domain_id(int32_t dds_domain_id) {
+    fbb_.AddElement<int32_t>(LinkStatus::VT_DDS_DOMAIN_ID, dds_domain_id, -1);
+  }
+  void add_dds_namespace(::flatbuffers::Offset<::flatbuffers::String> dds_namespace) {
+    fbb_.AddOffset(LinkStatus::VT_DDS_NAMESPACE, dds_namespace);
+  }
+  void add_dds_interface(::flatbuffers::Offset<::flatbuffers::String> dds_interface) {
+    fbb_.AddOffset(LinkStatus::VT_DDS_INTERFACE, dds_interface);
   }
   explicit LinkStatusBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
@@ -814,11 +909,263 @@ struct LinkStatusBuilder {
 inline ::flatbuffers::Offset<LinkStatus> CreateLinkStatus(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     robros::vr::downlink::SourceKind source = robros::vr::downlink::SourceKind_Unknown,
-    bool recording = false) {
+    bool recording = false,
+    int32_t dds_domain_id = -1,
+    ::flatbuffers::Offset<::flatbuffers::String> dds_namespace = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> dds_interface = 0) {
   LinkStatusBuilder builder_(_fbb);
+  builder_.add_dds_interface(dds_interface);
+  builder_.add_dds_namespace(dds_namespace);
+  builder_.add_dds_domain_id(dds_domain_id);
   builder_.add_recording(recording);
   builder_.add_source(source);
   return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<LinkStatus> CreateLinkStatusDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    robros::vr::downlink::SourceKind source = robros::vr::downlink::SourceKind_Unknown,
+    bool recording = false,
+    int32_t dds_domain_id = -1,
+    const char *dds_namespace = nullptr,
+    const char *dds_interface = nullptr) {
+  auto dds_namespace__ = dds_namespace ? _fbb.CreateString(dds_namespace) : 0;
+  auto dds_interface__ = dds_interface ? _fbb.CreateString(dds_interface) : 0;
+  return robros::vr::downlink::CreateLinkStatus(
+      _fbb,
+      source,
+      recording,
+      dds_domain_id,
+      dds_namespace__,
+      dds_interface__);
+}
+
+struct RetargetPreview FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef RetargetPreviewBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_JOINTS = 4,
+    VT_BASE = 6
+  };
+  const ::flatbuffers::Vector<float> *joints() const {
+    return GetPointer<const ::flatbuffers::Vector<float> *>(VT_JOINTS);
+  }
+  const robros::vr::Pose *base() const {
+    return GetStruct<const robros::vr::Pose *>(VT_BASE);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_JOINTS) &&
+           verifier.VerifyVector(joints()) &&
+           VerifyField<robros::vr::Pose>(verifier, VT_BASE, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct RetargetPreviewBuilder {
+  typedef RetargetPreview Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_joints(::flatbuffers::Offset<::flatbuffers::Vector<float>> joints) {
+    fbb_.AddOffset(RetargetPreview::VT_JOINTS, joints);
+  }
+  void add_base(const robros::vr::Pose *base) {
+    fbb_.AddStruct(RetargetPreview::VT_BASE, base);
+  }
+  explicit RetargetPreviewBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<RetargetPreview> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<RetargetPreview>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<RetargetPreview> CreateRetargetPreview(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::Vector<float>> joints = 0,
+    const robros::vr::Pose *base = nullptr) {
+  RetargetPreviewBuilder builder_(_fbb);
+  builder_.add_base(base);
+  builder_.add_joints(joints);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<RetargetPreview> CreateRetargetPreviewDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const std::vector<float> *joints = nullptr,
+    const robros::vr::Pose *base = nullptr) {
+  auto joints__ = joints ? _fbb.CreateVector<float>(*joints) : 0;
+  return robros::vr::downlink::CreateRetargetPreview(
+      _fbb,
+      joints__,
+      base);
+}
+
+struct CalibrationUnavailable FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef CalibrationUnavailableBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_REASON = 4,
+    VT_DETAIL = 6
+  };
+  robros::vr::downlink::CalibrationUnavailableReason reason() const {
+    return static_cast<robros::vr::downlink::CalibrationUnavailableReason>(GetField<uint8_t>(VT_REASON, 0));
+  }
+  const ::flatbuffers::String *detail() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_DETAIL);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_REASON, 1) &&
+           VerifyOffset(verifier, VT_DETAIL) &&
+           verifier.VerifyString(detail()) &&
+           verifier.EndTable();
+  }
+};
+
+struct CalibrationUnavailableBuilder {
+  typedef CalibrationUnavailable Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_reason(robros::vr::downlink::CalibrationUnavailableReason reason) {
+    fbb_.AddElement<uint8_t>(CalibrationUnavailable::VT_REASON, static_cast<uint8_t>(reason), 0);
+  }
+  void add_detail(::flatbuffers::Offset<::flatbuffers::String> detail) {
+    fbb_.AddOffset(CalibrationUnavailable::VT_DETAIL, detail);
+  }
+  explicit CalibrationUnavailableBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<CalibrationUnavailable> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<CalibrationUnavailable>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<CalibrationUnavailable> CreateCalibrationUnavailable(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    robros::vr::downlink::CalibrationUnavailableReason reason = robros::vr::downlink::CalibrationUnavailableReason_Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> detail = 0) {
+  CalibrationUnavailableBuilder builder_(_fbb);
+  builder_.add_detail(detail);
+  builder_.add_reason(reason);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<CalibrationUnavailable> CreateCalibrationUnavailableDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    robros::vr::downlink::CalibrationUnavailableReason reason = robros::vr::downlink::CalibrationUnavailableReason_Unknown,
+    const char *detail = nullptr) {
+  auto detail__ = detail ? _fbb.CreateString(detail) : 0;
+  return robros::vr::downlink::CreateCalibrationUnavailable(
+      _fbb,
+      reason,
+      detail__);
+}
+
+struct Beacon FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef BeaconBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_NAME = 4,
+    VT_SOURCE = 6,
+    VT_DOWNLINK_PORT = 8,
+    VT_CALIBRATION_PORT = 10,
+    VT_UPLINK_PORT = 12
+  };
+  const ::flatbuffers::String *name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NAME);
+  }
+  robros::vr::downlink::SourceKind source() const {
+    return static_cast<robros::vr::downlink::SourceKind>(GetField<uint8_t>(VT_SOURCE, 0));
+  }
+  uint16_t downlink_port() const {
+    return GetField<uint16_t>(VT_DOWNLINK_PORT, 0);
+  }
+  uint16_t calibration_port() const {
+    return GetField<uint16_t>(VT_CALIBRATION_PORT, 0);
+  }
+  uint16_t uplink_port() const {
+    return GetField<uint16_t>(VT_UPLINK_PORT, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_NAME) &&
+           verifier.VerifyString(name()) &&
+           VerifyField<uint8_t>(verifier, VT_SOURCE, 1) &&
+           VerifyField<uint16_t>(verifier, VT_DOWNLINK_PORT, 2) &&
+           VerifyField<uint16_t>(verifier, VT_CALIBRATION_PORT, 2) &&
+           VerifyField<uint16_t>(verifier, VT_UPLINK_PORT, 2) &&
+           verifier.EndTable();
+  }
+};
+
+struct BeaconBuilder {
+  typedef Beacon Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
+    fbb_.AddOffset(Beacon::VT_NAME, name);
+  }
+  void add_source(robros::vr::downlink::SourceKind source) {
+    fbb_.AddElement<uint8_t>(Beacon::VT_SOURCE, static_cast<uint8_t>(source), 0);
+  }
+  void add_downlink_port(uint16_t downlink_port) {
+    fbb_.AddElement<uint16_t>(Beacon::VT_DOWNLINK_PORT, downlink_port, 0);
+  }
+  void add_calibration_port(uint16_t calibration_port) {
+    fbb_.AddElement<uint16_t>(Beacon::VT_CALIBRATION_PORT, calibration_port, 0);
+  }
+  void add_uplink_port(uint16_t uplink_port) {
+    fbb_.AddElement<uint16_t>(Beacon::VT_UPLINK_PORT, uplink_port, 0);
+  }
+  explicit BeaconBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Beacon> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Beacon>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Beacon> CreateBeacon(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> name = 0,
+    robros::vr::downlink::SourceKind source = robros::vr::downlink::SourceKind_Unknown,
+    uint16_t downlink_port = 0,
+    uint16_t calibration_port = 0,
+    uint16_t uplink_port = 0) {
+  BeaconBuilder builder_(_fbb);
+  builder_.add_name(name);
+  builder_.add_uplink_port(uplink_port);
+  builder_.add_calibration_port(calibration_port);
+  builder_.add_downlink_port(downlink_port);
+  builder_.add_source(source);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Beacon> CreateBeaconDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *name = nullptr,
+    robros::vr::downlink::SourceKind source = robros::vr::downlink::SourceKind_Unknown,
+    uint16_t downlink_port = 0,
+    uint16_t calibration_port = 0,
+    uint16_t uplink_port = 0) {
+  auto name__ = name ? _fbb.CreateString(name) : 0;
+  return robros::vr::downlink::CreateBeacon(
+      _fbb,
+      name__,
+      source,
+      downlink_port,
+      calibration_port,
+      uplink_port);
 }
 
 struct State FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -923,6 +1270,15 @@ struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const robros::vr::downlink::Calibration *body_as_Calibration() const {
     return body_type() == robros::vr::downlink::Message_Calibration ? static_cast<const robros::vr::downlink::Calibration *>(body()) : nullptr;
   }
+  const robros::vr::downlink::RetargetPreview *body_as_RetargetPreview() const {
+    return body_type() == robros::vr::downlink::Message_RetargetPreview ? static_cast<const robros::vr::downlink::RetargetPreview *>(body()) : nullptr;
+  }
+  const robros::vr::downlink::CalibrationUnavailable *body_as_CalibrationUnavailable() const {
+    return body_type() == robros::vr::downlink::Message_CalibrationUnavailable ? static_cast<const robros::vr::downlink::CalibrationUnavailable *>(body()) : nullptr;
+  }
+  const robros::vr::downlink::Beacon *body_as_Beacon() const {
+    return body_type() == robros::vr::downlink::Message_Beacon ? static_cast<const robros::vr::downlink::Beacon *>(body()) : nullptr;
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -950,6 +1306,18 @@ template<> inline const robros::vr::downlink::VideoFrame *Packet::body_as<robros
 
 template<> inline const robros::vr::downlink::Calibration *Packet::body_as<robros::vr::downlink::Calibration>() const {
   return body_as_Calibration();
+}
+
+template<> inline const robros::vr::downlink::RetargetPreview *Packet::body_as<robros::vr::downlink::RetargetPreview>() const {
+  return body_as_RetargetPreview();
+}
+
+template<> inline const robros::vr::downlink::CalibrationUnavailable *Packet::body_as<robros::vr::downlink::CalibrationUnavailable>() const {
+  return body_as_CalibrationUnavailable();
+}
+
+template<> inline const robros::vr::downlink::Beacon *Packet::body_as<robros::vr::downlink::Beacon>() const {
+  return body_as_Beacon();
 }
 
 struct PacketBuilder {
@@ -1018,6 +1386,18 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message_Calibration: {
       auto ptr = reinterpret_cast<const robros::vr::downlink::Calibration *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_RetargetPreview: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::RetargetPreview *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_CalibrationUnavailable: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::CalibrationUnavailable *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_Beacon: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::Beacon *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

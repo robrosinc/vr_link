@@ -10,9 +10,13 @@
 //
 //   9102  headset -> PC   uplink.Packet:   Hello, then OperatorState at the tracking rate
 //   9100  PC -> headset   downlink.Packet: Hello, Calibration (once, when the PC has one),
-//                                          then State / VideoFrame
+//                                          then State / VideoFrame / RetargetPreview
+//         headset -> PC   uplink.Packet:   Hello, then StreamControl when a request changes (3.1)
 //   9101  both            uplink.Packet:   Hello, CalibrationRequest
-//                         downlink.Packet: Hello, Calibration; the PC then closes
+//                         downlink.Packet: Hello, Calibration or CalibrationUnavailable; the PC then closes
+//
+// Discovery (3.1): the PC broadcasts one framed downlink.Packet { Beacon } per UDP
+// datagram to port 9103. No Hello: a datagram is not a connection.
 //
 // Versioning: the first record each side sends on a new connection is a Hello
 // with the protocol version of its build. A receiver that sees a different

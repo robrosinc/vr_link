@@ -21,6 +21,13 @@ H.264 encoder, DDS helpers, calibration tools) moved to `igris_c_teleop`
 neither is the simulator shared-memory header `include/vr_link/vision_shm.h`.
 A consumer that still needs one of them stays on a pin before 3.0.0.
 
+**3.1.0 (additions only, protocol 3.1):** retarget preview
+(`OperatorState.preview`, `RetargetPreview`), stream requests from the headset
+(`StreamControl` on 9100), a reason when the PC has no calibration
+(`CalibrationUnavailable`), the PC's DDS settings in `LinkStatus`, and a
+discovery beacon on UDP 9103 (`Beacon`). A 3.0 side and a 3.1 side work
+together; see "Mixing 3.0 and 3.1".
+
 ## Connections
 
 The headset is the TCP client on all three.
@@ -28,8 +35,10 @@ The headset is the TCP client on all three.
 | Port | Direction | Records |
 |------|-----------|---------|
 | 9102 | headset -> PC | `uplink.Packet`: `Hello`, then `OperatorState` at the tracking rate |
-| 9100 | PC -> headset | `downlink.Packet`: `Hello`, `Calibration` (once, when the PC has one), then `State` / `VideoFrame` |
-| 9101 | both | headset sends `uplink.Packet`: `Hello`, `CalibrationRequest`; PC answers `downlink.Packet`: `Hello`, `Calibration`, then closes |
+| 9100 | PC -> headset | `downlink.Packet`: `Hello`, `Calibration` (once, when the PC has one), then `State` / `VideoFrame` / `RetargetPreview` |
+| 9100 | headset -> PC | `uplink.Packet`: `Hello`, then `StreamControl` whenever a request changes (3.1; a 3.0 headset sends nothing) |
+| 9101 | both | headset sends `uplink.Packet`: `Hello`, `CalibrationRequest`; PC answers `downlink.Packet`: `Hello`, then `Calibration` or `CalibrationUnavailable`, then closes |
+| 9103 (UDP) | PC -> LAN broadcast | one framed `downlink.Packet` with a `Beacon` per datagram (3.1). No `Hello`: a datagram is not a connection |
 
 ## Framing
 
@@ -50,10 +59,11 @@ at most 64 KiB.
 
 The first record each side sends on a new connection is a `Hello` with
 `protocol_major`, `protocol_minor` and a free-text `sender` (logs and HUD,
-never parsed). The current version is 3.0. A receiver that sees another
+never parsed). The current version is 3.1. A receiver that sees another
 `protocol_major`, or a first record that is not a `Hello`, reports it visibly
-and closes the connection. On 9100 the headset sends nothing, so only the
-headset can detect a mismatch there.
+and closes the connection. On 9100 a 3.0 headset sends nothing, so only the
+headset can detect a mismatch there; a 3.1 headset sends its `Hello` on 9100
+too.
 
 Within one major version the schema only grows: fields are appended to
 tables, union members and enum values are appended, nothing is removed,
@@ -61,6 +71,19 @@ reordered or retyped, and `protocol_minor` counts those additions. Old
 readers skip unknown fields; new readers get the type defaults for fields an
 old sender omits. `struct`s (`Pose`) are fixed-size and never change.
 Anything else is a new `protocol_major`.
+
+### Mixing 3.0 and 3.1
+
+Both implementations ignore a union member they do not know.
+
+| Addition | 3.1 sender, 3.0 receiver | 3.0 sender, 3.1 receiver |
+|---|---|---|
+| `OperatorState.preview` | The headset must not send it: the 3.0 PC drops a record without `tracking.body_joints` and logs a warning for each one. The headset reads the PC's version from the `Hello` on 9100 | no preview |
+| `RetargetPreview` | ignored (never sent anyway: it answers `preview`) | none arrives |
+| `StreamControl` and the headset's `Hello` on 9100 | the 3.0 PC reads and discards them; it streams what its start options say | no request: the PC uses the `StreamControl` defaults |
+| `CalibrationUnavailable` | ignored; the reply then holds no `Calibration`, which the 3.0 headset reports as a failed request (as before) | the 3.0 PC closes without a reply (as before) |
+| `LinkStatus.dds_*` | skipped | read as -1 / empty = not reported |
+| `Beacon` | a 3.0 headset does not listen on 9103 | no beacon: the address is typed in |
 
 ## Uplink (`vr_link_uplink.fbs`, headset -> PC)
 
@@ -73,11 +96,20 @@ headset clock when the body was sampled (0 for `Hello` and
 | Body | Content |
 |---|---|
 | `Hello` | see "Version rule" |
-| `OperatorState` | one snapshot of the operator: `tracking`, `input`, `control`, all of the same instant |
+| `OperatorState` | one snapshot of the operator: `tracking`, `input`, `control`, and optionally `preview`, all of the same instant |
 | `CalibrationRequest` | empty; asks for one `Calibration` on 9101 |
+| `StreamControl` | 3.1, on 9100 only: `eyes` (default true), `head_rgb` (default false). Which video streams the headset wants. A level: the newest record applies, and every new connection starts from the defaults |
 
 `OperatorState` always carries the full current state, never deltas or
 events, so a receiver that keeps only the newest record loses nothing.
+
+- `preview` (3.1, a second `Tracking`): the live `body_joints` and `head`
+  for the retarget preview, in the same conventions as `tracking`; the hands
+  are not used. The PC retargets it and answers with `RetargetPreview`; it is
+  never commanded to the robot. `tracking` keeps its meaning next to it: null
+  or without `body_joints` while the headset has nothing for the robot
+  (Stopped), the frozen pose while Paused. Null when the headset shows no
+  preview.
 
 - `tracking.body_joints`: exactly 24 poses indexed by `robros.vr.BodyJoint`
   (the PICO body-tracking order: `Pelvis`, `LeftHip`, `RightHip`, `Spine1`,
@@ -129,6 +161,9 @@ the simulation time (0 on the real robot).
 | `State` | one snapshot of the PC side: `robot` (`RobotState`), `feedback` (`TeleopFeedback`), `link` (`LinkStatus`). Sent right before the `EyesStereo` frame it belongs to (same `wall_ns` / `sim_ns`), and alone as a heartbeat when no frames are produced |
 | `VideoFrame` | one H.264 Annex-B access unit of one stream: `stream` (`EyesStereo`, `HeadRgb`), `width`, `height`, `is_key`, `data`. `EyesStereo` is side by side with the left eye in the left half. Each stream is its own H.264 sequence; SPS/PPS repeat on every key frame |
 | `Calibration` | per-eye `image_width` / `image_height` and `left` / `right` `CameraModel {fx fy cx cy k1 k2 k3 k4 r[9]}` |
+| `RetargetPreview` | 3.1: the robot pose the retargeting gives for `OperatorState.preview`: `joints` (31 radians, robot joint order) and `base` (robot base in the world frame of the uplink poses). Display only |
+| `CalibrationUnavailable` | 3.1, on 9101: `reason` (`Unknown, NotConfigured, FileMissing, FileInvalid, NotReady`) and a free-text `detail` (never parsed) instead of a `Calibration` |
+| `Beacon` | 3.1, UDP 9103 only: `name` (host name of the PC), `source`, `downlink_port`, `calibration_port`, `uplink_port`. The receiver takes the address from the datagram |
 
 - `RobotState`: four groups, each with `*_valid` and `*_stamp_ns`:
   `body_actual`, `body_reference`, `hand_actual`, `hand_command`. An invalid
@@ -139,7 +174,10 @@ the simulation time (0 on the real robot).
   producer holds that arm because the bare hand is not tracked),
   `converged_resume_id`.
 - `LinkStatus`: `source` (`Unknown, Robot, MuJoCo, Isaac`, HUD label only)
-  and `recording` (episode recording is active).
+  and `recording` (episode recording is active). 3.1: `dds_domain_id` (-1 =
+  not reported), `dds_namespace` and `dds_interface` (empty = not reported /
+  not pinned) of the sending process, because the headset is no DDS
+  participant and cannot see them itself.
 
 ### Joint orders
 

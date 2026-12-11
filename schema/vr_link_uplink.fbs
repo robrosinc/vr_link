@@ -57,18 +57,33 @@ table Control {
   record_toggle_count: uint;
 }
 
-// One snapshot of the operator, sent at the tracking rate. The three parts
-// belong to the same instant and travel together.
+// One snapshot of the operator, sent at the tracking rate. The parts belong to
+// the same instant and travel together.
 table OperatorState {
+  // What the robot follows. Null or without body_joints: the receiver has
+  // nothing to command from this record.
   tracking: Tracking;
   input: Input;
   control: Control;
+  // 3.1. Live measurement for the retarget preview (body_joints and head; the
+  // hands are not used). Never commanded to the robot: the receiver answers
+  // with downlink.RetargetPreview. Null when the headset shows no preview.
+  // Sent only to a PC whose Hello says protocol 3.1 or newer.
+  preview: Tracking;
 }
 
 // Asks for one downlink.Calibration.
 table CalibrationRequest {}
 
-union Message { Hello: robros.vr.Hello, OperatorState, CalibrationRequest }
+// 3.1. Which video streams the headset wants, sent on the downlink connection
+// (9100) after the headset's Hello. A level: the newest record applies. Every
+// new connection starts from the defaults below.
+table StreamControl {
+  eyes: bool = true;
+  head_rgb: bool = false;
+}
+
+union Message { Hello: robros.vr.Hello, OperatorState, CalibrationRequest, StreamControl }
 
 table Packet {
   // +1 per packet the sender builds on a connection. The sender may drop a
