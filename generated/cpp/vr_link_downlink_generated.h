@@ -49,6 +49,21 @@ struct BeaconBuilder;
 struct State;
 struct StateBuilder;
 
+struct ControlItem;
+struct ControlItemBuilder;
+
+struct ControlCatalog;
+struct ControlCatalogBuilder;
+
+struct ControlItemState;
+struct ControlItemStateBuilder;
+
+struct ControlStatus;
+struct ControlStatusBuilder;
+
+struct ControlResult;
+struct ControlResultBuilder;
+
 struct Packet;
 struct PacketBuilder;
 
@@ -157,6 +172,186 @@ inline const char *EnumNameCalibrationUnavailableReason(CalibrationUnavailableRe
   return EnumNamesCalibrationUnavailableReason()[index];
 }
 
+enum ControlKind : uint8_t {
+  ControlKind_Unknown = 0,
+  ControlKind_Readout = 1,
+  ControlKind_Command = 2,
+  ControlKind_Number = 3,
+  ControlKind_Toggle = 4,
+  ControlKind_Choice = 5,
+  ControlKind_MIN = ControlKind_Unknown,
+  ControlKind_MAX = ControlKind_Choice
+};
+
+inline const ControlKind (&EnumValuesControlKind())[6] {
+  static const ControlKind values[] = {
+    ControlKind_Unknown,
+    ControlKind_Readout,
+    ControlKind_Command,
+    ControlKind_Number,
+    ControlKind_Toggle,
+    ControlKind_Choice
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesControlKind() {
+  static const char * const names[7] = {
+    "Unknown",
+    "Readout",
+    "Command",
+    "Number",
+    "Toggle",
+    "Choice",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameControlKind(ControlKind e) {
+  if (::flatbuffers::IsOutRange(e, ControlKind_Unknown, ControlKind_Choice)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesControlKind()[index];
+}
+
+enum ControlPage : uint8_t {
+  ControlPage_Unknown = 0,
+  ControlPage_Robot = 1,
+  ControlPage_Settings = 2,
+  ControlPage_MIN = ControlPage_Unknown,
+  ControlPage_MAX = ControlPage_Settings
+};
+
+inline const ControlPage (&EnumValuesControlPage())[3] {
+  static const ControlPage values[] = {
+    ControlPage_Unknown,
+    ControlPage_Robot,
+    ControlPage_Settings
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesControlPage() {
+  static const char * const names[4] = {
+    "Unknown",
+    "Robot",
+    "Settings",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameControlPage(ControlPage e) {
+  if (::flatbuffers::IsOutRange(e, ControlPage_Unknown, ControlPage_Settings)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesControlPage()[index];
+}
+
+enum ControlTone : uint8_t {
+  ControlTone_Normal = 0,
+  ControlTone_Caution = 1,
+  ControlTone_Alarm = 2,
+  ControlTone_MIN = ControlTone_Normal,
+  ControlTone_MAX = ControlTone_Alarm
+};
+
+inline const ControlTone (&EnumValuesControlTone())[3] {
+  static const ControlTone values[] = {
+    ControlTone_Normal,
+    ControlTone_Caution,
+    ControlTone_Alarm
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesControlTone() {
+  static const char * const names[4] = {
+    "Normal",
+    "Caution",
+    "Alarm",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameControlTone(ControlTone e) {
+  if (::flatbuffers::IsOutRange(e, ControlTone_Normal, ControlTone_Alarm)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesControlTone()[index];
+}
+
+enum ControlHud : uint8_t {
+  ControlHud_Never = 0,
+  ControlHud_Always = 1,
+  ControlHud_WhenAlarm = 2,
+  ControlHud_MIN = ControlHud_Never,
+  ControlHud_MAX = ControlHud_WhenAlarm
+};
+
+inline const ControlHud (&EnumValuesControlHud())[3] {
+  static const ControlHud values[] = {
+    ControlHud_Never,
+    ControlHud_Always,
+    ControlHud_WhenAlarm
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesControlHud() {
+  static const char * const names[4] = {
+    "Never",
+    "Always",
+    "WhenAlarm",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameControlHud(ControlHud e) {
+  if (::flatbuffers::IsOutRange(e, ControlHud_Never, ControlHud_WhenAlarm)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesControlHud()[index];
+}
+
+enum ControlOutcome : uint8_t {
+  ControlOutcome_Unknown = 0,
+  ControlOutcome_Accepted = 1,
+  ControlOutcome_Rejected = 2,
+  ControlOutcome_Failed = 3,
+  ControlOutcome_Busy = 4,
+  ControlOutcome_MIN = ControlOutcome_Unknown,
+  ControlOutcome_MAX = ControlOutcome_Busy
+};
+
+inline const ControlOutcome (&EnumValuesControlOutcome())[5] {
+  static const ControlOutcome values[] = {
+    ControlOutcome_Unknown,
+    ControlOutcome_Accepted,
+    ControlOutcome_Rejected,
+    ControlOutcome_Failed,
+    ControlOutcome_Busy
+  };
+  return values;
+}
+
+inline const char * const *EnumNamesControlOutcome() {
+  static const char * const names[6] = {
+    "Unknown",
+    "Accepted",
+    "Rejected",
+    "Failed",
+    "Busy",
+    nullptr
+  };
+  return names;
+}
+
+inline const char *EnumNameControlOutcome(ControlOutcome e) {
+  if (::flatbuffers::IsOutRange(e, ControlOutcome_Unknown, ControlOutcome_Busy)) return "";
+  const size_t index = static_cast<size_t>(e);
+  return EnumNamesControlOutcome()[index];
+}
+
 enum Message : uint8_t {
   Message_NONE = 0,
   Message_Hello = 1,
@@ -166,11 +361,14 @@ enum Message : uint8_t {
   Message_RetargetPreview = 5,
   Message_CalibrationUnavailable = 6,
   Message_Beacon = 7,
+  Message_ControlCatalog = 8,
+  Message_ControlStatus = 9,
+  Message_ControlResult = 10,
   Message_MIN = Message_NONE,
-  Message_MAX = Message_Beacon
+  Message_MAX = Message_ControlResult
 };
 
-inline const Message (&EnumValuesMessage())[8] {
+inline const Message (&EnumValuesMessage())[11] {
   static const Message values[] = {
     Message_NONE,
     Message_Hello,
@@ -179,13 +377,16 @@ inline const Message (&EnumValuesMessage())[8] {
     Message_Calibration,
     Message_RetargetPreview,
     Message_CalibrationUnavailable,
-    Message_Beacon
+    Message_Beacon,
+    Message_ControlCatalog,
+    Message_ControlStatus,
+    Message_ControlResult
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[9] = {
+  static const char * const names[12] = {
     "NONE",
     "Hello",
     "State",
@@ -194,13 +395,16 @@ inline const char * const *EnumNamesMessage() {
     "RetargetPreview",
     "CalibrationUnavailable",
     "Beacon",
+    "ControlCatalog",
+    "ControlStatus",
+    "ControlResult",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_Beacon)) return "";
+  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_ControlResult)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -235,6 +439,18 @@ template<> struct MessageTraits<robros::vr::downlink::CalibrationUnavailable> {
 
 template<> struct MessageTraits<robros::vr::downlink::Beacon> {
   static const Message enum_value = Message_Beacon;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::ControlCatalog> {
+  static const Message enum_value = Message_ControlCatalog;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::ControlStatus> {
+  static const Message enum_value = Message_ControlStatus;
+};
+
+template<> struct MessageTraits<robros::vr::downlink::ControlResult> {
+  static const Message enum_value = Message_ControlResult;
 };
 
 template <bool B = false>
@@ -1233,6 +1449,623 @@ inline ::flatbuffers::Offset<State> CreateState(
   return builder_.Finish();
 }
 
+struct ControlItem FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlItemBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ID = 4,
+    VT_KIND = 6,
+    VT_PAGE = 8,
+    VT_SECTION = 10,
+    VT_LABEL = 12,
+    VT_DESCRIPTION = 14,
+    VT_NOTICE = 16,
+    VT_CAUTION = 18,
+    VT_AFTER_RESUME = 20,
+    VT_HUD = 22,
+    VT_MIN_VALUE = 24,
+    VT_MAX_VALUE = 26,
+    VT_STEP = 28,
+    VT_DECIMALS = 30,
+    VT_UNIT = 32,
+    VT_CHOICES = 34
+  };
+  const ::flatbuffers::String *id() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ID);
+  }
+  robros::vr::downlink::ControlKind kind() const {
+    return static_cast<robros::vr::downlink::ControlKind>(GetField<uint8_t>(VT_KIND, 0));
+  }
+  robros::vr::downlink::ControlPage page() const {
+    return static_cast<robros::vr::downlink::ControlPage>(GetField<uint8_t>(VT_PAGE, 0));
+  }
+  const ::flatbuffers::String *section() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_SECTION);
+  }
+  const ::flatbuffers::String *label() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_LABEL);
+  }
+  const ::flatbuffers::String *description() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_DESCRIPTION);
+  }
+  const ::flatbuffers::String *notice() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NOTICE);
+  }
+  bool caution() const {
+    return GetField<uint8_t>(VT_CAUTION, 0) != 0;
+  }
+  bool after_resume() const {
+    return GetField<uint8_t>(VT_AFTER_RESUME, 0) != 0;
+  }
+  robros::vr::downlink::ControlHud hud() const {
+    return static_cast<robros::vr::downlink::ControlHud>(GetField<uint8_t>(VT_HUD, 0));
+  }
+  double min_value() const {
+    return GetField<double>(VT_MIN_VALUE, 0.0);
+  }
+  double max_value() const {
+    return GetField<double>(VT_MAX_VALUE, 0.0);
+  }
+  double step() const {
+    return GetField<double>(VT_STEP, 0.0);
+  }
+  uint8_t decimals() const {
+    return GetField<uint8_t>(VT_DECIMALS, 0);
+  }
+  const ::flatbuffers::String *unit() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_UNIT);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *choices() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_CHOICES);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_ID) &&
+           verifier.VerifyString(id()) &&
+           VerifyField<uint8_t>(verifier, VT_KIND, 1) &&
+           VerifyField<uint8_t>(verifier, VT_PAGE, 1) &&
+           VerifyOffset(verifier, VT_SECTION) &&
+           verifier.VerifyString(section()) &&
+           VerifyOffset(verifier, VT_LABEL) &&
+           verifier.VerifyString(label()) &&
+           VerifyOffset(verifier, VT_DESCRIPTION) &&
+           verifier.VerifyString(description()) &&
+           VerifyOffset(verifier, VT_NOTICE) &&
+           verifier.VerifyString(notice()) &&
+           VerifyField<uint8_t>(verifier, VT_CAUTION, 1) &&
+           VerifyField<uint8_t>(verifier, VT_AFTER_RESUME, 1) &&
+           VerifyField<uint8_t>(verifier, VT_HUD, 1) &&
+           VerifyField<double>(verifier, VT_MIN_VALUE, 8) &&
+           VerifyField<double>(verifier, VT_MAX_VALUE, 8) &&
+           VerifyField<double>(verifier, VT_STEP, 8) &&
+           VerifyField<uint8_t>(verifier, VT_DECIMALS, 1) &&
+           VerifyOffset(verifier, VT_UNIT) &&
+           verifier.VerifyString(unit()) &&
+           VerifyOffset(verifier, VT_CHOICES) &&
+           verifier.VerifyVector(choices()) &&
+           verifier.VerifyVectorOfStrings(choices()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlItemBuilder {
+  typedef ControlItem Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_id(::flatbuffers::Offset<::flatbuffers::String> id) {
+    fbb_.AddOffset(ControlItem::VT_ID, id);
+  }
+  void add_kind(robros::vr::downlink::ControlKind kind) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_KIND, static_cast<uint8_t>(kind), 0);
+  }
+  void add_page(robros::vr::downlink::ControlPage page) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_PAGE, static_cast<uint8_t>(page), 0);
+  }
+  void add_section(::flatbuffers::Offset<::flatbuffers::String> section) {
+    fbb_.AddOffset(ControlItem::VT_SECTION, section);
+  }
+  void add_label(::flatbuffers::Offset<::flatbuffers::String> label) {
+    fbb_.AddOffset(ControlItem::VT_LABEL, label);
+  }
+  void add_description(::flatbuffers::Offset<::flatbuffers::String> description) {
+    fbb_.AddOffset(ControlItem::VT_DESCRIPTION, description);
+  }
+  void add_notice(::flatbuffers::Offset<::flatbuffers::String> notice) {
+    fbb_.AddOffset(ControlItem::VT_NOTICE, notice);
+  }
+  void add_caution(bool caution) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_CAUTION, static_cast<uint8_t>(caution), 0);
+  }
+  void add_after_resume(bool after_resume) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_AFTER_RESUME, static_cast<uint8_t>(after_resume), 0);
+  }
+  void add_hud(robros::vr::downlink::ControlHud hud) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_HUD, static_cast<uint8_t>(hud), 0);
+  }
+  void add_min_value(double min_value) {
+    fbb_.AddElement<double>(ControlItem::VT_MIN_VALUE, min_value, 0.0);
+  }
+  void add_max_value(double max_value) {
+    fbb_.AddElement<double>(ControlItem::VT_MAX_VALUE, max_value, 0.0);
+  }
+  void add_step(double step) {
+    fbb_.AddElement<double>(ControlItem::VT_STEP, step, 0.0);
+  }
+  void add_decimals(uint8_t decimals) {
+    fbb_.AddElement<uint8_t>(ControlItem::VT_DECIMALS, decimals, 0);
+  }
+  void add_unit(::flatbuffers::Offset<::flatbuffers::String> unit) {
+    fbb_.AddOffset(ControlItem::VT_UNIT, unit);
+  }
+  void add_choices(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> choices) {
+    fbb_.AddOffset(ControlItem::VT_CHOICES, choices);
+  }
+  explicit ControlItemBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlItem> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlItem>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlItem> CreateControlItem(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> id = 0,
+    robros::vr::downlink::ControlKind kind = robros::vr::downlink::ControlKind_Unknown,
+    robros::vr::downlink::ControlPage page = robros::vr::downlink::ControlPage_Unknown,
+    ::flatbuffers::Offset<::flatbuffers::String> section = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> label = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> description = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> notice = 0,
+    bool caution = false,
+    bool after_resume = false,
+    robros::vr::downlink::ControlHud hud = robros::vr::downlink::ControlHud_Never,
+    double min_value = 0.0,
+    double max_value = 0.0,
+    double step = 0.0,
+    uint8_t decimals = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> unit = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> choices = 0) {
+  ControlItemBuilder builder_(_fbb);
+  builder_.add_step(step);
+  builder_.add_max_value(max_value);
+  builder_.add_min_value(min_value);
+  builder_.add_choices(choices);
+  builder_.add_unit(unit);
+  builder_.add_notice(notice);
+  builder_.add_description(description);
+  builder_.add_label(label);
+  builder_.add_section(section);
+  builder_.add_id(id);
+  builder_.add_decimals(decimals);
+  builder_.add_hud(hud);
+  builder_.add_after_resume(after_resume);
+  builder_.add_caution(caution);
+  builder_.add_page(page);
+  builder_.add_kind(kind);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlItem> CreateControlItemDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *id = nullptr,
+    robros::vr::downlink::ControlKind kind = robros::vr::downlink::ControlKind_Unknown,
+    robros::vr::downlink::ControlPage page = robros::vr::downlink::ControlPage_Unknown,
+    const char *section = nullptr,
+    const char *label = nullptr,
+    const char *description = nullptr,
+    const char *notice = nullptr,
+    bool caution = false,
+    bool after_resume = false,
+    robros::vr::downlink::ControlHud hud = robros::vr::downlink::ControlHud_Never,
+    double min_value = 0.0,
+    double max_value = 0.0,
+    double step = 0.0,
+    uint8_t decimals = 0,
+    const char *unit = nullptr,
+    const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *choices = nullptr) {
+  auto id__ = id ? _fbb.CreateString(id) : 0;
+  auto section__ = section ? _fbb.CreateString(section) : 0;
+  auto label__ = label ? _fbb.CreateString(label) : 0;
+  auto description__ = description ? _fbb.CreateString(description) : 0;
+  auto notice__ = notice ? _fbb.CreateString(notice) : 0;
+  auto unit__ = unit ? _fbb.CreateString(unit) : 0;
+  auto choices__ = choices ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*choices) : 0;
+  return robros::vr::downlink::CreateControlItem(
+      _fbb,
+      id__,
+      kind,
+      page,
+      section__,
+      label__,
+      description__,
+      notice__,
+      caution,
+      after_resume,
+      hud,
+      min_value,
+      max_value,
+      step,
+      decimals,
+      unit__,
+      choices__);
+}
+
+struct ControlCatalog FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlCatalogBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ITEMS = 4
+  };
+  const ::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>> *items() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>> *>(VT_ITEMS);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_ITEMS) &&
+           verifier.VerifyVector(items()) &&
+           verifier.VerifyVectorOfTables(items()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlCatalogBuilder {
+  typedef ControlCatalog Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_items(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>>> items) {
+    fbb_.AddOffset(ControlCatalog::VT_ITEMS, items);
+  }
+  explicit ControlCatalogBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlCatalog> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlCatalog>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlCatalog> CreateControlCatalog(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>>> items = 0) {
+  ControlCatalogBuilder builder_(_fbb);
+  builder_.add_items(items);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlCatalog> CreateControlCatalogDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const std::vector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>> *items = nullptr) {
+  auto items__ = items ? _fbb.CreateVector<::flatbuffers::Offset<robros::vr::downlink::ControlItem>>(*items) : 0;
+  return robros::vr::downlink::CreateControlCatalog(
+      _fbb,
+      items__);
+}
+
+struct ControlItemState FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlItemStateBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ITEM = 4,
+    VT_AVAILABLE = 6,
+    VT_REASON = 8,
+    VT_VALID = 10,
+    VT_AGE_MS = 12,
+    VT_TEXT = 14,
+    VT_TONE = 16,
+    VT_NUMBER = 18,
+    VT_FLAG = 20,
+    VT_CHOICE = 22
+  };
+  const ::flatbuffers::String *item() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ITEM);
+  }
+  bool available() const {
+    return GetField<uint8_t>(VT_AVAILABLE, 1) != 0;
+  }
+  const ::flatbuffers::String *reason() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_REASON);
+  }
+  bool valid() const {
+    return GetField<uint8_t>(VT_VALID, 0) != 0;
+  }
+  uint32_t age_ms() const {
+    return GetField<uint32_t>(VT_AGE_MS, 0);
+  }
+  const ::flatbuffers::String *text() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TEXT);
+  }
+  robros::vr::downlink::ControlTone tone() const {
+    return static_cast<robros::vr::downlink::ControlTone>(GetField<uint8_t>(VT_TONE, 0));
+  }
+  double number() const {
+    return GetField<double>(VT_NUMBER, 0.0);
+  }
+  bool flag() const {
+    return GetField<uint8_t>(VT_FLAG, 0) != 0;
+  }
+  int32_t choice() const {
+    return GetField<int32_t>(VT_CHOICE, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_ITEM) &&
+           verifier.VerifyString(item()) &&
+           VerifyField<uint8_t>(verifier, VT_AVAILABLE, 1) &&
+           VerifyOffset(verifier, VT_REASON) &&
+           verifier.VerifyString(reason()) &&
+           VerifyField<uint8_t>(verifier, VT_VALID, 1) &&
+           VerifyField<uint32_t>(verifier, VT_AGE_MS, 4) &&
+           VerifyOffset(verifier, VT_TEXT) &&
+           verifier.VerifyString(text()) &&
+           VerifyField<uint8_t>(verifier, VT_TONE, 1) &&
+           VerifyField<double>(verifier, VT_NUMBER, 8) &&
+           VerifyField<uint8_t>(verifier, VT_FLAG, 1) &&
+           VerifyField<int32_t>(verifier, VT_CHOICE, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlItemStateBuilder {
+  typedef ControlItemState Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_item(::flatbuffers::Offset<::flatbuffers::String> item) {
+    fbb_.AddOffset(ControlItemState::VT_ITEM, item);
+  }
+  void add_available(bool available) {
+    fbb_.AddElement<uint8_t>(ControlItemState::VT_AVAILABLE, static_cast<uint8_t>(available), 1);
+  }
+  void add_reason(::flatbuffers::Offset<::flatbuffers::String> reason) {
+    fbb_.AddOffset(ControlItemState::VT_REASON, reason);
+  }
+  void add_valid(bool valid) {
+    fbb_.AddElement<uint8_t>(ControlItemState::VT_VALID, static_cast<uint8_t>(valid), 0);
+  }
+  void add_age_ms(uint32_t age_ms) {
+    fbb_.AddElement<uint32_t>(ControlItemState::VT_AGE_MS, age_ms, 0);
+  }
+  void add_text(::flatbuffers::Offset<::flatbuffers::String> text) {
+    fbb_.AddOffset(ControlItemState::VT_TEXT, text);
+  }
+  void add_tone(robros::vr::downlink::ControlTone tone) {
+    fbb_.AddElement<uint8_t>(ControlItemState::VT_TONE, static_cast<uint8_t>(tone), 0);
+  }
+  void add_number(double number) {
+    fbb_.AddElement<double>(ControlItemState::VT_NUMBER, number, 0.0);
+  }
+  void add_flag(bool flag) {
+    fbb_.AddElement<uint8_t>(ControlItemState::VT_FLAG, static_cast<uint8_t>(flag), 0);
+  }
+  void add_choice(int32_t choice) {
+    fbb_.AddElement<int32_t>(ControlItemState::VT_CHOICE, choice, 0);
+  }
+  explicit ControlItemStateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlItemState> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlItemState>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlItemState> CreateControlItemState(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> item = 0,
+    bool available = true,
+    ::flatbuffers::Offset<::flatbuffers::String> reason = 0,
+    bool valid = false,
+    uint32_t age_ms = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> text = 0,
+    robros::vr::downlink::ControlTone tone = robros::vr::downlink::ControlTone_Normal,
+    double number = 0.0,
+    bool flag = false,
+    int32_t choice = 0) {
+  ControlItemStateBuilder builder_(_fbb);
+  builder_.add_number(number);
+  builder_.add_choice(choice);
+  builder_.add_text(text);
+  builder_.add_age_ms(age_ms);
+  builder_.add_reason(reason);
+  builder_.add_item(item);
+  builder_.add_flag(flag);
+  builder_.add_tone(tone);
+  builder_.add_valid(valid);
+  builder_.add_available(available);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlItemState> CreateControlItemStateDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *item = nullptr,
+    bool available = true,
+    const char *reason = nullptr,
+    bool valid = false,
+    uint32_t age_ms = 0,
+    const char *text = nullptr,
+    robros::vr::downlink::ControlTone tone = robros::vr::downlink::ControlTone_Normal,
+    double number = 0.0,
+    bool flag = false,
+    int32_t choice = 0) {
+  auto item__ = item ? _fbb.CreateString(item) : 0;
+  auto reason__ = reason ? _fbb.CreateString(reason) : 0;
+  auto text__ = text ? _fbb.CreateString(text) : 0;
+  return robros::vr::downlink::CreateControlItemState(
+      _fbb,
+      item__,
+      available,
+      reason__,
+      valid,
+      age_ms,
+      text__,
+      tone,
+      number,
+      flag,
+      choice);
+}
+
+struct ControlStatus FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlStatusBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ITEMS = 4
+  };
+  const ::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>> *items() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>> *>(VT_ITEMS);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_ITEMS) &&
+           verifier.VerifyVector(items()) &&
+           verifier.VerifyVectorOfTables(items()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlStatusBuilder {
+  typedef ControlStatus Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_items(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>>> items) {
+    fbb_.AddOffset(ControlStatus::VT_ITEMS, items);
+  }
+  explicit ControlStatusBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlStatus> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlStatus>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlStatus> CreateControlStatus(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>>> items = 0) {
+  ControlStatusBuilder builder_(_fbb);
+  builder_.add_items(items);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlStatus> CreateControlStatusDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const std::vector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>> *items = nullptr) {
+  auto items__ = items ? _fbb.CreateVector<::flatbuffers::Offset<robros::vr::downlink::ControlItemState>>(*items) : 0;
+  return robros::vr::downlink::CreateControlStatus(
+      _fbb,
+      items__);
+}
+
+struct ControlResult FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlResultBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_REQUEST_ID = 4,
+    VT_ITEM = 6,
+    VT_OUTCOME = 8,
+    VT_CODE = 10,
+    VT_DETAIL = 12
+  };
+  uint32_t request_id() const {
+    return GetField<uint32_t>(VT_REQUEST_ID, 0);
+  }
+  const ::flatbuffers::String *item() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ITEM);
+  }
+  robros::vr::downlink::ControlOutcome outcome() const {
+    return static_cast<robros::vr::downlink::ControlOutcome>(GetField<uint8_t>(VT_OUTCOME, 0));
+  }
+  int32_t code() const {
+    return GetField<int32_t>(VT_CODE, 0);
+  }
+  const ::flatbuffers::String *detail() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_DETAIL);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_REQUEST_ID, 4) &&
+           VerifyOffset(verifier, VT_ITEM) &&
+           verifier.VerifyString(item()) &&
+           VerifyField<uint8_t>(verifier, VT_OUTCOME, 1) &&
+           VerifyField<int32_t>(verifier, VT_CODE, 4) &&
+           VerifyOffset(verifier, VT_DETAIL) &&
+           verifier.VerifyString(detail()) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlResultBuilder {
+  typedef ControlResult Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_request_id(uint32_t request_id) {
+    fbb_.AddElement<uint32_t>(ControlResult::VT_REQUEST_ID, request_id, 0);
+  }
+  void add_item(::flatbuffers::Offset<::flatbuffers::String> item) {
+    fbb_.AddOffset(ControlResult::VT_ITEM, item);
+  }
+  void add_outcome(robros::vr::downlink::ControlOutcome outcome) {
+    fbb_.AddElement<uint8_t>(ControlResult::VT_OUTCOME, static_cast<uint8_t>(outcome), 0);
+  }
+  void add_code(int32_t code) {
+    fbb_.AddElement<int32_t>(ControlResult::VT_CODE, code, 0);
+  }
+  void add_detail(::flatbuffers::Offset<::flatbuffers::String> detail) {
+    fbb_.AddOffset(ControlResult::VT_DETAIL, detail);
+  }
+  explicit ControlResultBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlResult> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlResult>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlResult> CreateControlResult(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t request_id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> item = 0,
+    robros::vr::downlink::ControlOutcome outcome = robros::vr::downlink::ControlOutcome_Unknown,
+    int32_t code = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> detail = 0) {
+  ControlResultBuilder builder_(_fbb);
+  builder_.add_detail(detail);
+  builder_.add_code(code);
+  builder_.add_item(item);
+  builder_.add_request_id(request_id);
+  builder_.add_outcome(outcome);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlResult> CreateControlResultDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t request_id = 0,
+    const char *item = nullptr,
+    robros::vr::downlink::ControlOutcome outcome = robros::vr::downlink::ControlOutcome_Unknown,
+    int32_t code = 0,
+    const char *detail = nullptr) {
+  auto item__ = item ? _fbb.CreateString(item) : 0;
+  auto detail__ = detail ? _fbb.CreateString(detail) : 0;
+  return robros::vr::downlink::CreateControlResult(
+      _fbb,
+      request_id,
+      item__,
+      outcome,
+      code,
+      detail__);
+}
+
 struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef PacketBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
@@ -1279,6 +2112,15 @@ struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const robros::vr::downlink::Beacon *body_as_Beacon() const {
     return body_type() == robros::vr::downlink::Message_Beacon ? static_cast<const robros::vr::downlink::Beacon *>(body()) : nullptr;
   }
+  const robros::vr::downlink::ControlCatalog *body_as_ControlCatalog() const {
+    return body_type() == robros::vr::downlink::Message_ControlCatalog ? static_cast<const robros::vr::downlink::ControlCatalog *>(body()) : nullptr;
+  }
+  const robros::vr::downlink::ControlStatus *body_as_ControlStatus() const {
+    return body_type() == robros::vr::downlink::Message_ControlStatus ? static_cast<const robros::vr::downlink::ControlStatus *>(body()) : nullptr;
+  }
+  const robros::vr::downlink::ControlResult *body_as_ControlResult() const {
+    return body_type() == robros::vr::downlink::Message_ControlResult ? static_cast<const robros::vr::downlink::ControlResult *>(body()) : nullptr;
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -1318,6 +2160,18 @@ template<> inline const robros::vr::downlink::CalibrationUnavailable *Packet::bo
 
 template<> inline const robros::vr::downlink::Beacon *Packet::body_as<robros::vr::downlink::Beacon>() const {
   return body_as_Beacon();
+}
+
+template<> inline const robros::vr::downlink::ControlCatalog *Packet::body_as<robros::vr::downlink::ControlCatalog>() const {
+  return body_as_ControlCatalog();
+}
+
+template<> inline const robros::vr::downlink::ControlStatus *Packet::body_as<robros::vr::downlink::ControlStatus>() const {
+  return body_as_ControlStatus();
+}
+
+template<> inline const robros::vr::downlink::ControlResult *Packet::body_as<robros::vr::downlink::ControlResult>() const {
+  return body_as_ControlResult();
 }
 
 struct PacketBuilder {
@@ -1398,6 +2252,18 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message_Beacon: {
       auto ptr = reinterpret_cast<const robros::vr::downlink::Beacon *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_ControlCatalog: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::ControlCatalog *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_ControlStatus: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::ControlStatus *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_ControlResult: {
+      auto ptr = reinterpret_cast<const robros::vr::downlink::ControlResult *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;

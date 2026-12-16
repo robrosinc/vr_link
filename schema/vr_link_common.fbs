@@ -8,7 +8,10 @@
 //
 // Connections (the headset is the TCP client on all three):
 //
-//   9102  headset -> PC   uplink.Packet:   Hello, then OperatorState at the tracking rate
+//   9102  headset -> PC   uplink.Packet:   Hello, then OperatorState at the tracking rate,
+//                                          and ControlRequest (3.2) once the PC's Hello there says 3.2
+//         PC -> headset   downlink.Packet: Hello, ControlCatalog, then ControlStatus / ControlResult
+//                                          (3.2; only to a headset whose Hello says 3.2, nothing otherwise)
 //   9100  PC -> headset   downlink.Packet: Hello, Calibration (once, when the PC has one),
 //                                          then State / VideoFrame / RetargetPreview
 //         headset -> PC   uplink.Packet:   Hello, then StreamControl when a request changes (3.1)

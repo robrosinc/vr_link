@@ -43,6 +43,9 @@ struct CalibrationRequestBuilder;
 struct StreamControl;
 struct StreamControlBuilder;
 
+struct ControlRequest;
+struct ControlRequestBuilder;
+
 struct Packet;
 struct PacketBuilder;
 
@@ -52,35 +55,38 @@ enum Message : uint8_t {
   Message_OperatorState = 2,
   Message_CalibrationRequest = 3,
   Message_StreamControl = 4,
+  Message_ControlRequest = 5,
   Message_MIN = Message_NONE,
-  Message_MAX = Message_StreamControl
+  Message_MAX = Message_ControlRequest
 };
 
-inline const Message (&EnumValuesMessage())[5] {
+inline const Message (&EnumValuesMessage())[6] {
   static const Message values[] = {
     Message_NONE,
     Message_Hello,
     Message_OperatorState,
     Message_CalibrationRequest,
-    Message_StreamControl
+    Message_StreamControl,
+    Message_ControlRequest
   };
   return values;
 }
 
 inline const char * const *EnumNamesMessage() {
-  static const char * const names[6] = {
+  static const char * const names[7] = {
     "NONE",
     "Hello",
     "OperatorState",
     "CalibrationRequest",
     "StreamControl",
+    "ControlRequest",
     nullptr
   };
   return names;
 }
 
 inline const char *EnumNameMessage(Message e) {
-  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_StreamControl)) return "";
+  if (::flatbuffers::IsOutRange(e, Message_NONE, Message_ControlRequest)) return "";
   const size_t index = static_cast<size_t>(e);
   return EnumNamesMessage()[index];
 }
@@ -103,6 +109,10 @@ template<> struct MessageTraits<robros::vr::uplink::CalibrationRequest> {
 
 template<> struct MessageTraits<robros::vr::uplink::StreamControl> {
   static const Message enum_value = Message_StreamControl;
+};
+
+template<> struct MessageTraits<robros::vr::uplink::ControlRequest> {
+  static const Message enum_value = Message_ControlRequest;
 };
 
 template <bool B = false>
@@ -662,6 +672,118 @@ inline ::flatbuffers::Offset<StreamControl> CreateStreamControl(
   return builder_.Finish();
 }
 
+struct ControlRequest FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ControlRequestBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_REQUEST_ID = 4,
+    VT_ITEM = 6,
+    VT_TELEOP_STATE = 8,
+    VT_NUMBER = 10,
+    VT_FLAG = 12,
+    VT_CHOICE = 14
+  };
+  uint32_t request_id() const {
+    return GetField<uint32_t>(VT_REQUEST_ID, 0);
+  }
+  const ::flatbuffers::String *item() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ITEM);
+  }
+  robros::vr::TeleopState teleop_state() const {
+    return static_cast<robros::vr::TeleopState>(GetField<uint8_t>(VT_TELEOP_STATE, 0));
+  }
+  double number() const {
+    return GetField<double>(VT_NUMBER, 0.0);
+  }
+  bool flag() const {
+    return GetField<uint8_t>(VT_FLAG, 0) != 0;
+  }
+  int32_t choice() const {
+    return GetField<int32_t>(VT_CHOICE, 0);
+  }
+  template <bool B = false>
+  bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_REQUEST_ID, 4) &&
+           VerifyOffset(verifier, VT_ITEM) &&
+           verifier.VerifyString(item()) &&
+           VerifyField<uint8_t>(verifier, VT_TELEOP_STATE, 1) &&
+           VerifyField<double>(verifier, VT_NUMBER, 8) &&
+           VerifyField<uint8_t>(verifier, VT_FLAG, 1) &&
+           VerifyField<int32_t>(verifier, VT_CHOICE, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct ControlRequestBuilder {
+  typedef ControlRequest Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_request_id(uint32_t request_id) {
+    fbb_.AddElement<uint32_t>(ControlRequest::VT_REQUEST_ID, request_id, 0);
+  }
+  void add_item(::flatbuffers::Offset<::flatbuffers::String> item) {
+    fbb_.AddOffset(ControlRequest::VT_ITEM, item);
+  }
+  void add_teleop_state(robros::vr::TeleopState teleop_state) {
+    fbb_.AddElement<uint8_t>(ControlRequest::VT_TELEOP_STATE, static_cast<uint8_t>(teleop_state), 0);
+  }
+  void add_number(double number) {
+    fbb_.AddElement<double>(ControlRequest::VT_NUMBER, number, 0.0);
+  }
+  void add_flag(bool flag) {
+    fbb_.AddElement<uint8_t>(ControlRequest::VT_FLAG, static_cast<uint8_t>(flag), 0);
+  }
+  void add_choice(int32_t choice) {
+    fbb_.AddElement<int32_t>(ControlRequest::VT_CHOICE, choice, 0);
+  }
+  explicit ControlRequestBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ControlRequest> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ControlRequest>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ControlRequest> CreateControlRequest(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t request_id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> item = 0,
+    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown,
+    double number = 0.0,
+    bool flag = false,
+    int32_t choice = 0) {
+  ControlRequestBuilder builder_(_fbb);
+  builder_.add_number(number);
+  builder_.add_choice(choice);
+  builder_.add_item(item);
+  builder_.add_request_id(request_id);
+  builder_.add_flag(flag);
+  builder_.add_teleop_state(teleop_state);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ControlRequest> CreateControlRequestDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t request_id = 0,
+    const char *item = nullptr,
+    robros::vr::TeleopState teleop_state = robros::vr::TeleopState_Unknown,
+    double number = 0.0,
+    bool flag = false,
+    int32_t choice = 0) {
+  auto item__ = item ? _fbb.CreateString(item) : 0;
+  return robros::vr::uplink::CreateControlRequest(
+      _fbb,
+      request_id,
+      item__,
+      teleop_state,
+      number,
+      flag,
+      choice);
+}
+
 struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef PacketBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
@@ -695,6 +817,9 @@ struct Packet FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const robros::vr::uplink::StreamControl *body_as_StreamControl() const {
     return body_type() == robros::vr::uplink::Message_StreamControl ? static_cast<const robros::vr::uplink::StreamControl *>(body()) : nullptr;
   }
+  const robros::vr::uplink::ControlRequest *body_as_ControlRequest() const {
+    return body_type() == robros::vr::uplink::Message_ControlRequest ? static_cast<const robros::vr::uplink::ControlRequest *>(body()) : nullptr;
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -721,6 +846,10 @@ template<> inline const robros::vr::uplink::CalibrationRequest *Packet::body_as<
 
 template<> inline const robros::vr::uplink::StreamControl *Packet::body_as<robros::vr::uplink::StreamControl>() const {
   return body_as_StreamControl();
+}
+
+template<> inline const robros::vr::uplink::ControlRequest *Packet::body_as<robros::vr::uplink::ControlRequest>() const {
+  return body_as_ControlRequest();
 }
 
 struct PacketBuilder {
@@ -784,6 +913,10 @@ inline bool VerifyMessage(::flatbuffers::VerifierTemplate<B> &verifier, const vo
     }
     case Message_StreamControl: {
       auto ptr = reinterpret_cast<const robros::vr::uplink::StreamControl *>(obj);
+      return verifier.VerifyTable(ptr);
+    }
+    case Message_ControlRequest: {
+      auto ptr = reinterpret_cast<const robros::vr::uplink::ControlRequest *>(obj);
       return verifier.VerifyTable(ptr);
     }
     default: return true;
