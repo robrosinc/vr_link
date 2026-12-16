@@ -83,14 +83,36 @@ table StreamControl {
   head_rgb: bool = false;
 }
 
-union Message { Hello: robros.vr.Hello, OperatorState, CalibrationRequest, StreamControl }
+// 3.2. One operator request for an item of the PC's downlink.ControlCatalog,
+// sent on the uplink connection (9102) only after the PC's Hello there says
+// 3.2 or newer. An event, unlike OperatorState: the sender keeps requests apart
+// from the newest-only pose queue and never drops, coalesces or resends one.
+// The PC answers every request it reads with one downlink.ControlResult; a
+// request still unanswered when the connection ends is lost.
+table ControlRequest {
+  // Unique on the connection, never 0; echoed in downlink.ControlResult.
+  request_id: uint;
+  // downlink.ControlItem.id of the item.
+  item: string;
+  // The headset's control state when the request left. The PC's rules for an
+  // item may depend on it (for example: only from Active).
+  teleop_state: robros.vr.TeleopState = Unknown;
+  // The requested value, by the item's kind: Number -> number, Toggle -> flag,
+  // Choice -> choice (index into ControlItem.choices). Unused for a Command.
+  number: double;
+  flag: bool;
+  choice: int;
+}
+
+union Message { Hello: robros.vr.Hello, OperatorState, CalibrationRequest, StreamControl, ControlRequest }
 
 table Packet {
   // +1 per packet the sender builds on a connection. The sender may drop a
   // packet it could not send in time, so a gap means a packet was dropped
   // before the socket, not lost on it.
   seq: uint;
-  // Headset clock when the body was sampled. 0 for Hello and CalibrationRequest.
+  // Headset clock when the body was sampled (OperatorState) or the request was
+  // made (ControlRequest). 0 for Hello and CalibrationRequest.
   time_ns: ulong;
   body: Message;
 }

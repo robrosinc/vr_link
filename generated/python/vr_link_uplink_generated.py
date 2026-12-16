@@ -48,6 +48,7 @@ class Message(object):
     OperatorState = 2
     CalibrationRequest = 3
     StreamControl = 4
+    ControlRequest = 5
 
 
 class Pose(object):
@@ -680,6 +681,92 @@ def StreamControlAddHeadRgb(builder, headRgb):
     builder.PrependBoolSlot(1, headRgb, 0)
 
 def StreamControlEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlRequest(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlRequest()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlRequest(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlRequest
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlRequest
+    def RequestId(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint32Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlRequest
+    def Item(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlRequest
+    def TeleopState(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlRequest
+    def Number(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, o + self._tab.Pos)
+        return 0.0
+
+    # ControlRequest
+    def Flag(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+    # ControlRequest
+    def Choice(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(14))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Int32Flags, o + self._tab.Pos)
+        return 0
+
+def ControlRequestStart(builder):
+    builder.StartObject(6)
+
+def ControlRequestAddRequestId(builder, requestId):
+    builder.PrependUint32Slot(0, requestId, 0)
+
+def ControlRequestAddItem(builder, item):
+    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(item), 0)
+
+def ControlRequestAddTeleopState(builder, teleopState):
+    builder.PrependUint8Slot(2, teleopState, 0)
+
+def ControlRequestAddNumber(builder, number):
+    builder.PrependFloat64Slot(3, number, 0.0)
+
+def ControlRequestAddFlag(builder, flag):
+    builder.PrependBoolSlot(4, flag, 0)
+
+def ControlRequestAddChoice(builder, choice):
+    builder.PrependInt32Slot(5, choice, 0)
+
+def ControlRequestEnd(builder):
     return builder.EndObject()
 
 

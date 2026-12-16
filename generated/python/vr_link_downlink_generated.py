@@ -62,6 +62,41 @@ class CalibrationUnavailableReason(object):
     NotReady = 4
 
 
+class ControlKind(object):
+    Unknown = 0
+    Readout = 1
+    Command = 2
+    Number = 3
+    Toggle = 4
+    Choice = 5
+
+
+class ControlPage(object):
+    Unknown = 0
+    Robot = 1
+    Settings = 2
+
+
+class ControlTone(object):
+    Normal = 0
+    Caution = 1
+    Alarm = 2
+
+
+class ControlHud(object):
+    Never = 0
+    Always = 1
+    WhenAlarm = 2
+
+
+class ControlOutcome(object):
+    Unknown = 0
+    Accepted = 1
+    Rejected = 2
+    Failed = 3
+    Busy = 4
+
+
 class Message(object):
     NONE = 0
     Hello = 1
@@ -71,6 +106,9 @@ class Message(object):
     RetargetPreview = 5
     CalibrationUnavailable = 6
     Beacon = 7
+    ControlCatalog = 8
+    ControlStatus = 9
+    ControlResult = 10
 
 
 class Pose(object):
@@ -1129,6 +1167,522 @@ def StateAddLink(builder, link):
     builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(link), 0)
 
 def StateEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlItem(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlItem()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlItem(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlItem
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlItem
+    def Id(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Kind(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItem
+    def Page(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItem
+    def Section(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Label(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Description(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(14))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Notice(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(16))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Caution(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+    # ControlItem
+    def AfterResume(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+    # ControlItem
+    def Hud(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItem
+    def MinValue(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(24))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, o + self._tab.Pos)
+        return 0.0
+
+    # ControlItem
+    def MaxValue(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(26))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, o + self._tab.Pos)
+        return 0.0
+
+    # ControlItem
+    def Step(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(28))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, o + self._tab.Pos)
+        return 0.0
+
+    # ControlItem
+    def Decimals(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(30))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItem
+    def Unit(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(32))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItem
+    def Choices(self, j):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(34))
+        if o != 0:
+            a = self._tab.Vector(o)
+            return self._tab.String(a + flatbuffers.number_types.UOffsetTFlags.py_type(j * 4))
+        return ""
+
+    # ControlItem
+    def ChoicesLength(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(34))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # ControlItem
+    def ChoicesIsNone(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(34))
+        return o == 0
+
+def ControlItemStart(builder):
+    builder.StartObject(16)
+
+def ControlItemAddId(builder, id):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(id), 0)
+
+def ControlItemAddKind(builder, kind):
+    builder.PrependUint8Slot(1, kind, 0)
+
+def ControlItemAddPage(builder, page):
+    builder.PrependUint8Slot(2, page, 0)
+
+def ControlItemAddSection(builder, section):
+    builder.PrependUOffsetTRelativeSlot(3, flatbuffers.number_types.UOffsetTFlags.py_type(section), 0)
+
+def ControlItemAddLabel(builder, label):
+    builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(label), 0)
+
+def ControlItemAddDescription(builder, description):
+    builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(description), 0)
+
+def ControlItemAddNotice(builder, notice):
+    builder.PrependUOffsetTRelativeSlot(6, flatbuffers.number_types.UOffsetTFlags.py_type(notice), 0)
+
+def ControlItemAddCaution(builder, caution):
+    builder.PrependBoolSlot(7, caution, 0)
+
+def ControlItemAddAfterResume(builder, afterResume):
+    builder.PrependBoolSlot(8, afterResume, 0)
+
+def ControlItemAddHud(builder, hud):
+    builder.PrependUint8Slot(9, hud, 0)
+
+def ControlItemAddMinValue(builder, minValue):
+    builder.PrependFloat64Slot(10, minValue, 0.0)
+
+def ControlItemAddMaxValue(builder, maxValue):
+    builder.PrependFloat64Slot(11, maxValue, 0.0)
+
+def ControlItemAddStep(builder, step):
+    builder.PrependFloat64Slot(12, step, 0.0)
+
+def ControlItemAddDecimals(builder, decimals):
+    builder.PrependUint8Slot(13, decimals, 0)
+
+def ControlItemAddUnit(builder, unit):
+    builder.PrependUOffsetTRelativeSlot(14, flatbuffers.number_types.UOffsetTFlags.py_type(unit), 0)
+
+def ControlItemAddChoices(builder, choices):
+    builder.PrependUOffsetTRelativeSlot(15, flatbuffers.number_types.UOffsetTFlags.py_type(choices), 0)
+
+def ControlItemStartChoicesVector(builder, numElems):
+    return builder.StartVector(4, numElems, 4)
+
+def ControlItemEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlCatalog(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlCatalog()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlCatalog(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlCatalog
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlCatalog
+    def Items(self, j):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            x = self._tab.Vector(o)
+            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
+            x = self._tab.Indirect(x)
+            obj = ControlItem()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+    # ControlCatalog
+    def ItemsLength(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # ControlCatalog
+    def ItemsIsNone(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        return o == 0
+
+def ControlCatalogStart(builder):
+    builder.StartObject(1)
+
+def ControlCatalogAddItems(builder, items):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(items), 0)
+
+def ControlCatalogStartItemsVector(builder, numElems):
+    return builder.StartVector(4, numElems, 4)
+
+def ControlCatalogEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlItemState(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlItemState()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlItemState(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlItemState
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlItemState
+    def Item(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItemState
+    def Available(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return True
+
+    # ControlItemState
+    def Reason(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItemState
+    def Valid(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+    # ControlItemState
+    def AgeMs(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint32Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItemState
+    def Text(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(14))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlItemState
+    def Tone(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(16))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlItemState
+    def Number(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(18))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Float64Flags, o + self._tab.Pos)
+        return 0.0
+
+    # ControlItemState
+    def Flag(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(20))
+        if o != 0:
+            return bool(self._tab.Get(flatbuffers.number_types.BoolFlags, o + self._tab.Pos))
+        return False
+
+    # ControlItemState
+    def Choice(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(22))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Int32Flags, o + self._tab.Pos)
+        return 0
+
+def ControlItemStateStart(builder):
+    builder.StartObject(10)
+
+def ControlItemStateAddItem(builder, item):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(item), 0)
+
+def ControlItemStateAddAvailable(builder, available):
+    builder.PrependBoolSlot(1, available, 1)
+
+def ControlItemStateAddReason(builder, reason):
+    builder.PrependUOffsetTRelativeSlot(2, flatbuffers.number_types.UOffsetTFlags.py_type(reason), 0)
+
+def ControlItemStateAddValid(builder, valid):
+    builder.PrependBoolSlot(3, valid, 0)
+
+def ControlItemStateAddAgeMs(builder, ageMs):
+    builder.PrependUint32Slot(4, ageMs, 0)
+
+def ControlItemStateAddText(builder, text):
+    builder.PrependUOffsetTRelativeSlot(5, flatbuffers.number_types.UOffsetTFlags.py_type(text), 0)
+
+def ControlItemStateAddTone(builder, tone):
+    builder.PrependUint8Slot(6, tone, 0)
+
+def ControlItemStateAddNumber(builder, number):
+    builder.PrependFloat64Slot(7, number, 0.0)
+
+def ControlItemStateAddFlag(builder, flag):
+    builder.PrependBoolSlot(8, flag, 0)
+
+def ControlItemStateAddChoice(builder, choice):
+    builder.PrependInt32Slot(9, choice, 0)
+
+def ControlItemStateEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlStatus(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlStatus()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlStatus(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlStatus
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlStatus
+    def Items(self, j):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            x = self._tab.Vector(o)
+            x += flatbuffers.number_types.UOffsetTFlags.py_type(j) * 4
+            x = self._tab.Indirect(x)
+            obj = ControlItemState()
+            obj.Init(self._tab.Bytes, x)
+            return obj
+        return None
+
+    # ControlStatus
+    def ItemsLength(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.VectorLen(o)
+        return 0
+
+    # ControlStatus
+    def ItemsIsNone(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        return o == 0
+
+def ControlStatusStart(builder):
+    builder.StartObject(1)
+
+def ControlStatusAddItems(builder, items):
+    builder.PrependUOffsetTRelativeSlot(0, flatbuffers.number_types.UOffsetTFlags.py_type(items), 0)
+
+def ControlStatusStartItemsVector(builder, numElems):
+    return builder.StartVector(4, numElems, 4)
+
+def ControlStatusEnd(builder):
+    return builder.EndObject()
+
+
+
+class ControlResult(object):
+    __slots__ = ['_tab']
+
+    @classmethod
+    def GetRootAs(cls, buf, offset=0):
+        n = flatbuffers.encode.Get(flatbuffers.packer.uoffset, buf, offset)
+        x = ControlResult()
+        x.Init(buf, n + offset)
+        return x
+
+    @classmethod
+    def GetRootAsControlResult(cls, buf, offset=0):
+        """This method is deprecated. Please switch to GetRootAs."""
+        return cls.GetRootAs(buf, offset)
+    # ControlResult
+    def Init(self, buf, pos):
+        self._tab = flatbuffers.table.Table(buf, pos)
+
+    # ControlResult
+    def RequestId(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(4))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint32Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlResult
+    def Item(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(6))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+    # ControlResult
+    def Outcome(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(8))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Uint8Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlResult
+    def Code(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(10))
+        if o != 0:
+            return self._tab.Get(flatbuffers.number_types.Int32Flags, o + self._tab.Pos)
+        return 0
+
+    # ControlResult
+    def Detail(self):
+        o = flatbuffers.number_types.UOffsetTFlags.py_type(self._tab.Offset(12))
+        if o != 0:
+            return self._tab.String(o + self._tab.Pos)
+        return None
+
+def ControlResultStart(builder):
+    builder.StartObject(5)
+
+def ControlResultAddRequestId(builder, requestId):
+    builder.PrependUint32Slot(0, requestId, 0)
+
+def ControlResultAddItem(builder, item):
+    builder.PrependUOffsetTRelativeSlot(1, flatbuffers.number_types.UOffsetTFlags.py_type(item), 0)
+
+def ControlResultAddOutcome(builder, outcome):
+    builder.PrependUint8Slot(2, outcome, 0)
+
+def ControlResultAddCode(builder, code):
+    builder.PrependInt32Slot(3, code, 0)
+
+def ControlResultAddDetail(builder, detail):
+    builder.PrependUOffsetTRelativeSlot(4, flatbuffers.number_types.UOffsetTFlags.py_type(detail), 0)
+
+def ControlResultEnd(builder):
     return builder.EndObject()
 
 

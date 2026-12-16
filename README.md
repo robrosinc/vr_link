@@ -28,13 +28,21 @@ A consumer that still needs one of them stays on a pin before 3.0.0.
 discovery beacon on UDP 9103 (`Beacon`). A 3.0 side and a 3.1 side work
 together; see "Mixing 3.0 and 3.1".
 
+**3.2.0 (additions only, protocol 3.2):** a control plane on the uplink
+connection (9102), which becomes two-way: the PC offers control items
+(`ControlCatalog`) with their live state (`ControlStatus`), the headset sends
+`ControlRequest` and the PC answers each with a `ControlResult`. See
+"Control plane". A 3.1 side and a 3.2 side work together; see "Mixing 3.1 and
+3.2".
+
 ## Connections
 
 The headset is the TCP client on all three.
 
 | Port | Direction | Records |
 |------|-----------|---------|
-| 9102 | headset -> PC | `uplink.Packet`: `Hello`, then `OperatorState` at the tracking rate |
+| 9102 | headset -> PC | `uplink.Packet`: `Hello`, then `OperatorState` at the tracking rate, and `ControlRequest` (3.2) once the PC's `Hello` on 9102 says 3.2 |
+| 9102 | PC -> headset | `downlink.Packet`: `Hello`, `ControlCatalog`, then `ControlStatus` and `ControlResult` (3.2; only to a headset whose `Hello` says 3.2, nothing otherwise) |
 | 9100 | PC -> headset | `downlink.Packet`: `Hello`, `Calibration` (once, when the PC has one), then `State` / `VideoFrame` / `RetargetPreview` |
 | 9100 | headset -> PC | `uplink.Packet`: `Hello`, then `StreamControl` whenever a request changes (3.1; a 3.0 headset sends nothing) |
 | 9101 | both | headset sends `uplink.Packet`: `Hello`, `CalibrationRequest`; PC answers `downlink.Packet`: `Hello`, then `Calibration` or `CalibrationUnavailable`, then closes |
@@ -53,17 +61,20 @@ payload                = robros.vr.uplink.Packet (headset -> PC) or robros.vr.do
 Both current implementations accept a downlink payload of at most 8 MiB
 (`vr_system` `VrLink::DefaultMaxPayloadBytes`, `igris_c_teleop`
 `DOWNLINK_MAX_PAYLOAD_BYTES`); `igris_c_teleop` accepts an uplink payload of
-at most 64 KiB.
+at most 64 KiB. On 9102 both directions keep a payload at most 64 KiB (3.2:
+the control records the PC sends there included).
 
 ## Version rule
 
 The first record each side sends on a new connection is a `Hello` with
 `protocol_major`, `protocol_minor` and a free-text `sender` (logs and HUD,
-never parsed). The current version is 3.1. A receiver that sees another
+never parsed). The current version is 3.2. A receiver that sees another
 `protocol_major`, or a first record that is not a `Hello`, reports it visibly
 and closes the connection. On 9100 a 3.0 headset sends nothing, so only the
 headset can detect a mismatch there; a 3.1 headset sends its `Hello` on 9100
-too.
+too. On 9102 the PC sends nothing to a headset older than 3.2, and a PC older
+than 3.2 sends nothing at all, so there only the PC can detect a mismatch
+unless both are 3.2.
 
 Within one major version the schema only grows: fields are appended to
 tables, union members and enum values are appended, nothing is removed,
@@ -85,6 +96,16 @@ Both implementations ignore a union member they do not know.
 | `LinkStatus.dds_*` | skipped | read as -1 / empty = not reported |
 | `Beacon` | a 3.0 headset does not listen on 9103 | no beacon: the address is typed in |
 
+### Mixing 3.1 and 3.2
+
+The 3.2 additions live on 9102 only, and each side sends them only to a peer
+that announced 3.2, so a 3.1 peer never receives one.
+
+| Addition | 3.2 PC, 3.1 headset | 3.1 PC, 3.2 headset |
+|---|---|---|
+| PC -> headset on 9102 (`Hello`, `ControlCatalog`, `ControlStatus`, `ControlResult`) | the PC sends nothing: a 3.1 headset never reads 9102, and writing to it would fill the PC's socket buffer | nothing arrives on 9102: the headset has no control items and shows that the PC is too old |
+| `ControlRequest` | never sent: the 3.1 headset has no control items | never sent: the headset sends requests only after the PC's `Hello` on 9102. A 3.1 PC would skip one as an unknown union member |
+
 ## Uplink (`vr_link_uplink.fbs`, headset -> PC)
 
 `Packet { seq, time_ns, body }`. `seq` increases by one per packet the sender
@@ -99,6 +120,7 @@ headset clock when the body was sampled (0 for `Hello` and
 | `OperatorState` | one snapshot of the operator: `tracking`, `input`, `control`, and optionally `preview`, all of the same instant |
 | `CalibrationRequest` | empty; asks for one `Calibration` on 9101 |
 | `StreamControl` | 3.1, on 9100 only: `eyes` (default true), `head_rgb` (default false). Which video streams the headset wants. A level: the newest record applies, and every new connection starts from the defaults |
+| `ControlRequest` | 3.2, on 9102 only: one operator request for a control item: `request_id`, `item`, `teleop_state`, and the value by the item's kind (`number`, `flag`, `choice`). See "Control plane" |
 
 `OperatorState` always carries the full current state, never deltas or
 events, so a receiver that keeps only the newest record loses nothing.
@@ -164,6 +186,9 @@ the simulation time (0 on the real robot).
 | `RetargetPreview` | 3.1: the robot pose the retargeting gives for `OperatorState.preview`: `joints` (31 radians, robot joint order) and `base` (robot base in the world frame of the uplink poses). Display only |
 | `CalibrationUnavailable` | 3.1, on 9101: `reason` (`Unknown, NotConfigured, FileMissing, FileInvalid, NotReady`) and a free-text `detail` (never parsed) instead of a `Calibration` |
 | `Beacon` | 3.1, UDP 9103 only: `name` (host name of the PC), `source`, `downlink_port`, `calibration_port`, `uplink_port`. The receiver takes the address from the datagram |
+| `ControlCatalog` | 3.2, on 9102 only: the PC's control items (`ControlItem`). See "Control plane" |
+| `ControlStatus` | 3.2, on 9102 only: the live state of every item (`ControlItemState`) |
+| `ControlResult` | 3.2, on 9102 only: the answer to one `ControlRequest` |
 
 - `RobotState`: four groups, each with `*_valid` and `*_stamp_ns`:
   `body_actual`, `body_reference`, `hand_actual`, `hand_command`. An invalid
@@ -201,6 +226,74 @@ request is identified: when the convergence run for a `Resuming` with
 `resume_id` N ends while the headset is still `Resuming` with N, the PC side
 sends `converged_resume_id` = N. The headset switches when the echo equals
 its own id; any other value, including 0, keeps it in `Resuming`.
+
+## Control plane (3.2, 9102)
+
+The PC side owns a list of control items: robot readouts, robot commands and
+its own settings. The headset draws each item by its kind and has no code per
+item; item ids are opaque to it. All control records travel on the uplink
+connection (9102): requests as `uplink.Packet`, the PC's records as
+`downlink.Packet` (`wall_ns` = when the PC built the record, `sim_ns` = 0).
+
+Order on a connection:
+
+1. The headset sends its `Hello`, as before.
+2. If that `Hello` says 3.2 or newer, the PC sends its own `Hello`, then a
+   `ControlCatalog`, then a `ControlStatus`. To an older headset it sends
+   nothing on 9102.
+3. The PC sends a new `ControlStatus` when a state changes, a new
+   `ControlCatalog` (whole) when the list changes, and one `ControlResult` for
+   every `ControlRequest` it reads.
+4. The headset sends a `ControlRequest` only after the PC's `Hello` and a
+   catalog arrived on this connection.
+
+Item kinds (`ControlItem.kind`):
+
+| Kind | Headset | Request |
+|---|---|---|
+| `Readout` | shows `ControlItemState.text` with its `tone` (`Normal`, `Caution`, `Alarm`); a HUD chip as `hud` says (`Never`, `Always`, `WhenAlarm`) | none |
+| `Command` | a button; the confirmation shows `label`, `description`, `notice`, drawn as a caution when `caution` | no value |
+| `Number` | a value with - / + on the grid `min_value + k * step` up to `max_value` (both ends included), `decimals` digits, `unit` | `number`: the new value |
+| `Toggle` | on / off | `flag`: the new state |
+| `Choice` | one of `choices` | `choice`: the index |
+
+A headset skips an item whose kind it does not know. `page` (`Robot`,
+`Settings`) says where the menu draws the item; items are drawn in catalog
+order under their `section` heading, sections in the order of their first
+item. Display texts (`label`, `description`, `notice`, `unit`, `choices`,
+`reason`, `text`, `detail`) are English free text, shown as sent and never
+parsed.
+
+`Command` with `after_resume`: CONFIRM closes the menu and resumes; the
+headset sends the request only once it is `Active`, and drops it if it pauses
+or loses the link before that.
+
+`ControlStatus` is a level: every record carries every item, and the newest
+replaces the previous one, so a sender may drop all but the newest unsent
+`ControlStatus` and a receiver loses nothing by keeping only the newest. An
+item without a state in the newest record has no value and is treated as
+unavailable. `available` false: the PC refuses requests for that item now,
+and `reason` says why. `valid`: the PC has a value. `age_ms`: age of the
+value's source sample when the PC built the record (0 for a setting); the
+headset adds the time since it received the record.
+
+`ControlRequest` and `ControlResult` are events: neither side drops,
+coalesces or resends one. `request_id` is unique on the connection and never
+0. `teleop_state` is the headset's control state when the request left; the
+PC's rules for an item may depend on it. The PC answers every request it reads
+with exactly one `ControlResult` carrying the request's `request_id` and
+`item`:
+
+| `outcome` | Meaning |
+|---|---|
+| `Accepted` | carried out: the robot service answered success, or the value is in effect |
+| `Rejected` | refused: unavailable now, out of range or off the grid, unknown item, or the robot said no |
+| `Failed` | not carried out: no answer in time, a service or link error |
+| `Busy` | a request to the same service is still running; this one is not queued |
+
+`code` and `detail` are the robot's error code and message when it answered
+(0 / empty otherwise). A request still unanswered when the connection ends is
+lost: the headset reports it as failed and does not send it again.
 
 ### Calibration contract
 

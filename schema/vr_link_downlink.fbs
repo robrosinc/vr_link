@@ -137,6 +137,129 @@ table State {
   link: LinkStatus;
 }
 
+// ---------------------------------------------------------------------------
+// 3.2. Control plane, PC -> headset on the uplink connection (9102).
+//
+// The PC offers items (ControlCatalog); the headset draws each item by its
+// kind, shows the live state (ControlStatus) and sends uplink.ControlRequest;
+// the PC answers each request with one ControlResult. Item ids are opaque to
+// the headset: it has no code per item.
+
+// How the headset draws and uses an item. A headset skips an item whose kind
+// it does not know (an addition of a newer minor version).
+enum ControlKind : ubyte {
+  Unknown = 0,
+  Readout = 1,  // a value to show; no request
+  Command = 2,  // a button; the request carries no value. The menu asks for confirmation first
+  Number = 3,   // a value with a range and a step; the request carries the new value
+  Toggle = 4,   // on / off; the request carries the new state
+  Choice = 5    // one of ControlItem.choices; the request carries its index
+}
+
+// Where the menu draws an item.
+enum ControlPage : ubyte { Unknown = 0, Robot = 1, Settings = 2 }
+
+// Emphasis of a Readout value.
+enum ControlTone : ubyte { Normal = 0, Caution = 1, Alarm = 2 }
+
+// Whether the HUD also shows a Readout, as a chip.
+enum ControlHud : ubyte { Never = 0, Always = 1, WhenAlarm = 2 }
+
+// The fixed description of one item. Display texts are English free text,
+// shown as sent and never parsed.
+table ControlItem {
+  // Stable key, unique in the catalog. ControlItemState.item,
+  // ControlResult.item and uplink.ControlRequest.item refer to it.
+  id: string;
+  kind: ControlKind = Unknown;
+  page: ControlPage = Unknown;
+  // Heading the item is drawn under. Items of a section are drawn in catalog
+  // order, sections in the order of their first item. Empty = no heading.
+  section: string;
+  label: string;
+  // One line: the row's description (Number, Toggle, Choice) or the
+  // confirmation's description (Command).
+  description: string;
+  // Command: the confirmation's notice line; empty = none.
+  notice: string;
+  // Command: the confirmation is drawn as a caution (red).
+  caution: bool = false;
+  // Command: CONFIRM closes the menu and resumes; the headset sends the
+  // request only once it is Active, and drops it if it pauses or loses the
+  // link before that.
+  after_resume: bool = false;
+  // Readout: HUD chip.
+  hud: ControlHud = Never;
+  // Number: the allowed values are min_value + k * step up to max_value, both
+  // ends included and on that grid. The PC rejects any other value.
+  min_value: double;
+  max_value: double;
+  step: double;
+  // Number: digits shown after the decimal point, and the unit label.
+  decimals: ubyte;
+  unit: string;
+  // Choice: option labels, indexed by ControlItemState.choice and
+  // uplink.ControlRequest.choice.
+  choices: [string];
+}
+
+// 3.2. The PC's items. Sent after the PC's Hello on 9102 and again, whole,
+// whenever the list changes; the newest replaces the previous one.
+table ControlCatalog {
+  items: [ControlItem];
+}
+
+// The live state of one item.
+table ControlItemState {
+  // ControlItem.id.
+  item: string;
+  // False: the PC refuses requests for this item now; reason says why
+  // (shown as sent).
+  available: bool = true;
+  reason: string;
+  // The PC has a value for this item (Readout, Number, Toggle, Choice).
+  valid: bool = false;
+  // Age of the value's source sample when the PC built this record, in ms;
+  // 0 for a value without a source sample (a setting).
+  age_ms: uint;
+  // Readout: display text and emphasis.
+  text: string;
+  tone: ControlTone = Normal;
+  // Number / Toggle / Choice: the value in effect.
+  number: double;
+  flag: bool;
+  choice: int;
+}
+
+// 3.2. The live state of the catalog's items. A level: every record carries
+// every item, the newest replaces the previous one, so a sender may drop all
+// but the newest unsent one and a receiver loses nothing by keeping only the
+// newest.
+table ControlStatus {
+  items: [ControlItemState];
+}
+
+enum ControlOutcome : ubyte {
+  Unknown = 0,
+  Accepted = 1,  // carried out: the robot service answered success, or the value is in effect
+  Rejected = 2,  // refused: unavailable now, out of range, unknown item, or the robot said no
+  Failed = 3,    // not carried out: no answer in time, service or link error
+  Busy = 4       // a request to the same service is still running; this one is not queued
+}
+
+// 3.2. Answer to one uplink.ControlRequest: exactly one per request the PC
+// read. An event: a sender never drops or coalesces one.
+table ControlResult {
+  // uplink.ControlRequest.request_id and .item of the request.
+  request_id: uint;
+  item: string;
+  outcome: ControlOutcome = Unknown;
+  // The robot's error code and message when it answered; 0 / empty
+  // otherwise. Shown as sent, never parsed.
+  code: int;
+  detail: string;
+}
+
 union Message {
   Hello: robros.vr.Hello,
   State,
@@ -144,13 +267,17 @@ union Message {
   Calibration,
   RetargetPreview,
   CalibrationUnavailable,
-  Beacon
+  Beacon,
+  ControlCatalog,
+  ControlStatus,
+  ControlResult
 }
 
 table Packet {
   // +1 per packet on a connection.
   seq: uint;
-  // CLOCK_REALTIME of the frame or sample.
+  // CLOCK_REALTIME of the frame or sample; of the moment the PC built the
+  // record for Hello and the control records (3.2).
   wall_ns: ulong;
   // Simulation time, 0 on the real robot.
   sim_ns: ulong;
