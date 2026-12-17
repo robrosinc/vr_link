@@ -6,20 +6,12 @@
 //   length u32 big-endian = size of the FlatBuffers payload in bytes
 //   payload                = uplink.Packet (headset -> PC) or downlink.Packet (PC -> headset)
 //
-// Connections (the headset is the TCP client on all three):
+// Connections: three TCP connections, named uplink, downlink and calibration
+// after what they mainly carry. Their ports are not part of this schema
+// (Beacon announces them).
 //
-//   9102  headset -> PC   uplink.Packet:   Hello, then OperatorState at the tracking rate,
-//                                          and ControlRequest (3.2) once the PC's Hello there says 3.2
-//         PC -> headset   downlink.Packet: Hello, ControlCatalog, then ControlStatus / ControlResult
-//                                          (3.2; only to a headset whose Hello says 3.2, nothing otherwise)
-//   9100  PC -> headset   downlink.Packet: Hello, Calibration (once, when the PC has one),
-//                                          then State / VideoFrame / RetargetPreview
-//         headset -> PC   uplink.Packet:   Hello, then StreamControl when a request changes (3.1)
-//   9101  both            uplink.Packet:   Hello, CalibrationRequest
-//                         downlink.Packet: Hello, Calibration or CalibrationUnavailable; the PC then closes
-//
-// Discovery (3.1): the PC broadcasts one framed downlink.Packet { Beacon } per UDP
-// datagram to port 9103. No Hello: a datagram is not a connection.
+// Discovery (3.1): the PC broadcasts one framed downlink.Packet { Beacon } per
+// UDP datagram. No Hello: a datagram is not a connection.
 //
 // Versioning: the first record each side sends on a new connection is a Hello
 // with the protocol version of its build. A receiver that sees a different

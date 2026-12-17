@@ -76,16 +76,16 @@ table OperatorState {
 table CalibrationRequest {}
 
 // 3.1. Which video streams the headset wants, sent on the downlink connection
-// (9100) after the headset's Hello. A level: the newest record applies. Every
-// new connection starts from the defaults below.
+// after the headset's Hello. A level: the newest record applies. Every new
+// connection starts from the defaults below.
 table StreamControl {
   eyes: bool = true;
   head_rgb: bool = false;
 }
 
 // 3.2. One operator request for an item of the PC's downlink.ControlCatalog,
-// sent on the uplink connection (9102) only after the PC's Hello there says
-// 3.2 or newer. An event, unlike OperatorState: the sender keeps requests apart
+// sent on the uplink connection only after the PC's Hello there says 3.2 or
+// newer. An event, unlike OperatorState: the sender keeps requests apart
 // from the newest-only pose queue and never drops, coalesces or resends one.
 // The PC answers every request it reads with one downlink.ControlResult; a
 // request still unanswered when the connection ends is lost.

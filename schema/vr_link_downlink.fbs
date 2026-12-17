@@ -109,15 +109,15 @@ enum CalibrationUnavailableReason : ubyte {
   NotReady = 4         // the model needs a camera frame that has not arrived yet
 }
 
-// 3.1. Answer to a CalibrationRequest (9101) when there is no Calibration.
+// 3.1. Answer to a CalibrationRequest when there is no Calibration.
 table CalibrationUnavailable {
   reason: CalibrationUnavailableReason = Unknown;
   // Free text for logs and the HUD. Never parsed.
   detail: string;
 }
 
-// 3.1. Announces a PC side on the LAN: one framed Packet per UDP datagram,
-// broadcast to port 9103. The receiver takes the address from the datagram.
+// 3.1. Announces a PC side on the LAN: one framed Packet per broadcast UDP
+// datagram. The receiver takes the address from the datagram.
 table Beacon {
   // Host name of the PC (list label).
   name: string;
@@ -138,7 +138,7 @@ table State {
 }
 
 // ---------------------------------------------------------------------------
-// 3.2. Control plane, PC -> headset on the uplink connection (9102).
+// 3.2. Control plane, PC -> headset on the uplink connection.
 //
 // The PC offers items (ControlCatalog); the headset draws each item by its
 // kind, shows the live state (ControlStatus) and sends uplink.ControlRequest;
@@ -203,8 +203,8 @@ table ControlItem {
   choices: [string];
 }
 
-// 3.2. The PC's items. Sent after the PC's Hello on 9102 and again, whole,
-// whenever the list changes; the newest replaces the previous one.
+// 3.2. The PC's items. Sent after the PC's Hello on the uplink connection and
+// again, whole, whenever the list changes; the newest replaces the previous one.
 table ControlCatalog {
   items: [ControlItem];
 }
